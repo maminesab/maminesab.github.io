@@ -1,7 +1,8 @@
 import type { MDXComponents } from "mdx/types";
 import Link from "next/link";
-import { isValidElement, type ReactNode } from "react";
+import { type ComponentProps, isValidElement, type ReactNode } from "react";
 import { Flow } from "@/components/mdx/flow";
+import type { Ui } from "@/lib/content/schemas";
 import { slugify } from "@/lib/format";
 
 function textOf(node: ReactNode): string {
@@ -10,9 +11,10 @@ function textOf(node: ReactNode): string {
   return isValidElement<{ children?: ReactNode }>(node) ? textOf(node.props.children) : "";
 }
 
-const components: MDXComponents = {
+/** Elements of the long texts. The labels depend on the language. */
+export const mdxComponents = (ui: Pick<Ui, "codeExample" | "table">): MDXComponents => ({
   h2: ({ children }) => (
-    <h2 id={slugify(textOf(children))} className="wide mt-16 mb-5 text-2xl font-semibold text-balance first:mt-0 md:text-3xl">
+    <h2 id={slugify(textOf(children))} className="mt-16 mb-5 font-serif text-title text-balance first:mt-0">
       {children}
     </h2>
   ),
@@ -41,20 +43,25 @@ const components: MDXComponents = {
   ),
   // Focusable, so that wide content can be scrolled with the keyboard.
   pre: ({ children }) => (
-    <pre tabIndex={0} role="group" aria-label="Code example" className="my-8 overflow-x-auto rounded-sm border border-line bg-surface p-5 leading-relaxed">
+    <pre tabIndex={0} role="group" aria-label={ui.codeExample} className="my-8 overflow-x-auto rounded-sm border border-line bg-surface p-5 leading-relaxed">
       {children}
     </pre>
   ),
   table: ({ children }) => (
-    <div tabIndex={0} role="group" aria-label="Table" className="my-8 overflow-x-auto">
+    <div tabIndex={0} role="group" aria-label={ui.table} className="my-8 overflow-x-auto">
       <table className="w-full border-collapse text-left leading-relaxed">{children}</table>
     </div>
   ),
   th: ({ children }) => <th className="border-b border-control py-3 pr-6 align-bottom font-semibold">{children}</th>,
   td: ({ children }) => <td className="border-b border-line py-3 pr-6 align-top first:w-2/5">{children}</td>,
-  Flow,
-};
+  Flow: (props: ComponentProps<typeof Flow>) => (
+    <div className="my-10">
+      <Flow {...props} />
+    </div>
+  ),
+});
 
+/** Required by @next/mdx. The case study view passes the real components. */
 export function useMDXComponents(): MDXComponents {
-  return components;
+  return {};
 }

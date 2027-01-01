@@ -1,0 +1,185 @@
+---
+title: "EASM: know your external attack surface before an AI agent maps it"
+description: How external attack surface management works, step by step, and why AI-assisted reconnaissance turns it from a yearly exercise into a daily one.
+date: 2027-01-01
+tags: [EASM, Vulnerability management, AI]
+aiAssisted: true
+---
+
+An attacker does not start with your asset inventory. They start with your domain name and work outwards, until they
+find the one system that nobody remembers: a test server, an old VPN gateway, a storage bucket from a project that
+ended two years ago.
+
+External attack surface management (EASM) is the practice of doing the same search first, continuously, and acting on
+the result. The idea is not new. What has changed is the speed of the other side.
+
+## What EASM is, and what it is not
+
+The UK National Cyber Security Centre defines EASM as the process of identifying, monitoring and reducing
+vulnerabilities in assets that are accessible from the internet [1]. Two words matter here. *Identifying* comes first,
+because the work starts without a list of targets. *Reducing* comes last, because a map alone protects nothing.
+
+It is easily confused with two related activities:
+
+| Activity | Starting point | Question it answers |
+|---|---|---|
+| Vulnerability scanning | A list of known assets | Which of these systems are vulnerable? |
+| Penetration testing | An agreed scope, for a few days or weeks | How far can an attacker get? |
+| EASM | A company name and some domains | What do we expose, and who owns it? |
+
+The three complete each other. A scanner never reports on the server that is missing from its list, and that is
+exactly the gap that EASM closes.
+
+## How it is done
+
+<Flow
+  label="The EASM cycle"
+  steps={[
+    { title: "Discover", text: "Start from known domains and expand to everything connected to them." },
+    { title: "Attribute", text: "Confirm that an asset is yours, and find its owner." },
+    { title: "Assess", text: "Identify services, versions and weak configurations." },
+    { title: "Reduce", text: "Remove, restrict or patch, then check again from outside." },
+  ]}
+/>
+
+### Discover
+
+Discovery starts from seeds: registered domains, IP ranges, names of subsidiaries and brands. Each result leads to
+new ones. Most sources are passive, which means that they do not touch the target at all:
+
+- **Certificate Transparency logs.** Publicly trusted certificates are recorded in public, append-only logs [2]. A
+  certificate for `vpn-test.example.com` reveals that name to everyone, even if no page links to it.
+- **DNS.** Mail, name server and alias records show providers, environments and forgotten services.
+- **Registration and routing data.** They connect domains and address ranges to an organisation.
+- **Internet-wide scan data.** Search engines for devices already know which ports answered recently.
+
+A first look takes one minute and no product:
+
+```bash
+# Names found in Certificate Transparency logs
+curl -s "https://crt.sh/?q=example.com&output=json" \
+  | jq -r '.[].name_value' | sort -u > names.txt
+
+# Which of them still resolve?
+while read -r name; do
+  dig +short "$name" | grep -q . && echo "$name"
+done < names.txt
+```
+
+Use your own domain. The active steps that follow, such as port scans, need the permission of the owner of the
+system, and often that of the hosting provider.
+
+### Attribute
+
+This is the step that demonstrations skip and that decides whether the programme works. A discovered host may belong to
+you, to a supplier, or to a company that now uses your former cloud address. Wrong attribution sends teams after other
+people’s systems, and scanning those can be illegal.
+
+Each confirmed asset needs an owner: a team that can answer for it. A finding without an owner stays open, however
+severe it is.
+
+### Assess
+
+Now the question is what the asset exposes. Known CVEs are only one part of it. The findings that deserve attention
+first are often simple:
+
+- Administration interfaces, databases and remote access reachable from anywhere
+- Software that no longer receives updates
+- DNS records that point to a deleted cloud resource, so that somebody else can claim the name
+- Expired certificates, missing security headers and weak email protection
+
+Priority should follow exposure and real exploitation, not the CVSS score alone. A medium vulnerability on a public
+login page can be more urgent than a critical one behind three layers of access control.
+
+### Reduce
+
+There are three answers to a finding, in this order: remove the asset, restrict access to it, or patch it. The first
+two are underrated. A service that is no longer reachable from the internet does not take part in the next emergency.
+
+Then check again from outside. A closed ticket is a statement, a closed port is evidence.
+
+## Why AI changes the equation
+
+Reconnaissance used to have a cost. Somebody had to collect names, read banners, recognise versions and decide what was
+worth a closer look. That effort protected smaller and less visible organisations to some degree. It is the kind of
+work that AI agents do well.
+
+**Mapping can be delegated.** In November 2025, Anthropic described an espionage campaign in which a state-sponsored
+group used its AI model against about 30 organisations. According to the report, the AI carried out 80 to 90 percent of
+the tactical work. It mapped attack surfaces at several targets in parallel, and catalogued hundreds of services and
+endpoints with little human guidance [3].
+
+**The time to react is shrinking.** Microsoft reports that the median time from the discovery of a vulnerability in the
+wild to its weaponisation has dropped to well below 24 hours [4]. Mandiant estimates a mean time to exploit of minus
+seven days: on average, exploitation begins a week before the patch exists [5]. The two figures measure different things
+and cannot be compared directly, but they point the same way.
+
+**Defence is not keeping up.** In Verizon’s 2026 report, exploited vulnerabilities are the most common way into an
+organisation, at 31 percent of breaches. The median time to patch fully rose from 32 to 43 days [6]. Only 26 percent of
+the vulnerabilities known to be exploited were fully remediated [7].
+
+Put together: if exploitation takes hours and patching takes weeks, **what is exposed matters more than how fast you
+patch it**.
+
+### A necessary correction
+
+It would be easy to conclude that AI explains all of this. The evidence is more modest. The data behind Verizon’s report
+predates the recent wave of AI-assisted vulnerability research, and the problem it shows is mostly unpatched known
+vulnerabilities [7]. Anthropic’s own report says that the model overstated findings and sometimes invented credentials,
+so that humans had to check its results [3]. It is also a vendor’s account of its own product.
+
+AI does not create the exposed server. It lowers the cost of finding it.
+
+## What to change in practice
+
+1. **Shorten the cycle.** A yearly inventory describes another company. As a reference point, the US agency CISA requires
+   federal agencies to run automated asset discovery every 7 days and to start vulnerability enumeration every 14
+   days [8].
+2. **Treat change as the signal.** A new subdomain, a newly open port or a new certificate is more useful than another list
+   of a thousand old findings.
+3. **Take management interfaces off the internet.** They offer the most access for the least effort. Do this before the
+   next urgent vulnerability, not because of it.
+4. **Include your own AI systems.** Chat interfaces, model endpoints and agent tool servers are often launched quickly and
+   as experiments. They are internet-facing applications, with access to data, and belong in the same inventory.
+5. **Use AI on your side, with verification.** A model can group findings, propose an owner or summarise a change. It
+   should not close a finding without evidence.
+
+## How to measure it
+
+The number of discovered assets only shows that the tool works. These indicators show whether the risk goes down:
+
+| Indicator | What it reveals |
+|---|---|
+| Share of external assets with a named owner | Whether findings can lead to action |
+| Time from first exposure to detection | How long you are blind |
+| Time from detection to removal or restriction | How long an attacker has |
+| Number of management interfaces on the internet | The exposure that should be close to zero |
+
+## Limits
+
+EASM sees what is visible from outside. It does not see stolen credentials in use, phishing, weaknesses behind a login or
+an attacker who is already inside. It also produces false positives, mostly through wrong attribution and version
+numbers that hide a backported patch.
+
+And it is not a product that you switch on. The tool finds the forgotten server. Somebody still has to decide that it can
+be turned off.
+
+## Where to start this week
+
+- Write down your domains, subsidiaries and address ranges.
+- Collect the names from Certificate Transparency logs and check which ones are alive.
+- Find an owner for each, and mark those that nobody claims.
+- Remove one thing that should not be there.
+
+The last point matters most. It is the only one that an attacker would notice.
+
+## Sources
+
+1. NCSC, [External attack surface management (EASM) buyer’s guide](https://www.ncsc.gov.uk/guidance/external-attack-surface-management-buyers-guide)
+2. IETF, [RFC 9162: Certificate Transparency Version 2.0](https://www.rfc-editor.org/rfc/rfc9162.html)
+3. Anthropic, [Disrupting the first reported AI-orchestrated cyber espionage campaign](https://assets.anthropic.com/m/ec212e6566a0d47/original/Disrupting-the-first-reported-AI-orchestrated-cyber-espionage-campaign.pdf), November 2025
+4. Help Net Security, [AI is giving attackers a head start, Microsoft warns](https://www.helpnetsecurity.com/2026/10/02/ai-cybersecurity-threats-microsoft-report/), on the Microsoft Digital Defense Report 2026
+5. Google Cloud, [M-Trends 2026](https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2026)
+6. Tenable, [Key findings from the Verizon DBIR 2026](https://www.tenable.com/blog/key-findings-from-the-verizon-dbir-2026)
+7. Help Net Security, [Verizon 2026 DBIR findings](https://www.helpnetsecurity.com/2026/05/20/verizon-2026-dbir-findings/)
+8. CISA, [Binding Operational Directive 23-01](https://www.cisa.gov/news-events/directives/bod-23-01-improving-asset-visibility-and-vulnerability-detection-federal-networks)

@@ -1,35 +1,31 @@
-import { ArrowDown } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Container } from "@/components/ui/container";
+import type { Profile } from "@/lib/content/schemas";
+import { Portrait } from "./portrait";
 
 interface HeroProps {
-  headline: string;
-  introduction: string;
-  location: string;
-  /** null: not shown */
-  professionalTitle: string | null;
+  profile: Pick<Profile, "headline" | "introduction" | "portrait">;
+  professionalTitle: string;
+  projects: { label: string; href: string };
+  contact: { label: string; href: string };
 }
 
-export function Hero({ headline, introduction, location, professionalTitle }: HeroProps) {
+export function Hero({ profile, professionalTitle, projects, contact }: HeroProps) {
   return (
-    <Container className="pt-16 pb-16 md:pt-28 md:pb-24">
-      <h1 className="wide max-w-[20ch] text-display font-semibold text-balance">{headline}</h1>
-      <div className="mt-10 grid gap-y-8 md:mt-14 lg:grid-cols-12 lg:gap-x-8">
-        <div className="text-muted lg:col-span-3">
-          {professionalTitle && <p className="text-ink">{professionalTitle}</p>}
-          <p>{location}</p>
+    <Container className="grid gap-x-12 gap-y-12 pt-12 pb-20 md:grid-cols-12 md:items-center md:pt-16 md:pb-28">
+      <div className="md:col-span-7 lg:col-span-7">
+        <p className="text-lg">{professionalTitle}</p>
+        <h1 className="mt-6 max-w-[17ch] font-serif text-display text-balance">{profile.headline}</h1>
+        <p className="mt-8 max-w-[38rem] text-lead text-muted">{profile.introduction}</p>
+        <div className="mt-10 flex flex-wrap gap-3">
+          <ButtonLink href={projects.href}>{projects.label}</ButtonLink>
+          <ButtonLink href={contact.href} variant="secondary">
+            {contact.label}
+          </ButtonLink>
         </div>
-        <div className="lg:col-span-7">
-          <p className="max-w-[38rem] text-xl leading-relaxed">{introduction}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <ButtonLink href="/#projects">
-              View projects <ArrowDown aria-hidden="true" className="size-4" />
-            </ButtonLink>
-            <ButtonLink href="/contact/" variant="secondary">
-              Contact
-            </ButtonLink>
-          </div>
-        </div>
+      </div>
+      <div className="max-md:max-w-72 md:col-span-5 lg:col-span-5 lg:pl-8">
+        <Portrait portrait={profile.portrait} sizes="(min-width: 64rem) 28rem, (min-width: 48rem) 38vw, 18rem" priority />
       </div>
     </Container>
   );

@@ -1,0 +1,130 @@
+---
+description: Trois produits internes, aujourd’hui en pilote, qui transforment des données dispersées en chiffres à jour, vulnérabilités attribuées et politiques appliquées.
+---
+
+## Contexte
+
+Dans une banque, les équipes sécurité exploitent de nombreux outils spécialisés, et plusieurs publics en attendent
+des réponses : direction de la sécurité, opérations, risque informatique, audit, continuité d’activité et DSI.
+Chaque outil a sa console et ses exports. Les rassembler se faisait à la main, sur tableur, et un cycle de reporting
+demandait au moins une semaine. Une fois prêt, le chiffre décrivait déjà le passé.
+
+Deux problèmes voisins avaient la même origine. De nouvelles vulnérabilités sont publiées chaque jour, mais une CVE
+ne dit pas grand-chose tant qu’on ignore si le produit est utilisé et qui en est responsable. Et l’IA
+générative a ouvert un nouveau canal par lequel des données sensibles peuvent sortir en un simple copier-coller.
+
+Cette page décrit le travail en termes généraux. Les produits et l’infrastructure sont confidentiels : noms,
+technologies, configurations et captures d’écran ne sont donc pas présentés.
+
+## Ma contribution
+
+| Phase | Ce que j’ai fait |
+|---|---|
+| Conception | Définition des trois produits, du problème au flux de données |
+| POC | Mise au point d’un POC pour chacun |
+| Industrialisation | Direction technique de l’équipe de développement, qui transforme les prototypes en produits maintenus |
+
+L’équipe de développement écrit la version industrialisée. Je ne présente pas son code comme le mien.
+
+## Produit 1 : preuves et KPI
+
+<Flow
+  label="Parcours d’un indicateur de contrôle"
+  steps={[
+    { title: "Outils", text: "Huit outils de sécurité fournissent leurs preuves par API." },
+    { title: "Preuves", text: "Conservées en un seul endroit, prêtes pour l’audit." },
+    { title: "KPI", text: "Environ 30 indicateurs en sont calculés." },
+    { title: "Suivi", text: "Les écarts partent par e-mail, les résultats vont aux tableaux de bord." },
+  ]}
+/>
+
+**Décision : collecter les preuves, pas seulement les résultats.** Un indicateur sans ses données sources provoque
+une nouvelle demande manuelle dès qu’un auditeur veut savoir d’où il vient. La plateforme conserve la preuve et en
+calcule l’indicateur.
+
+**Décision : un écart déclenche un message.** Un tableau de bord suppose que quelqu’un l’ouvre. Les écarts de
+contrôle sont donc traités par e-mail, avec les personnes qui peuvent les corriger.
+
+**Compromis :** chaque intégration est une dépendance. Quand un outil modifie son API, l’indicateur qui en dépend
+doit être maintenu.
+
+## Produit 2 : veille sur les vulnérabilités
+
+<Flow
+  label="Parcours d’une nouvelle vulnérabilité"
+  steps={[
+    { title: "CVE", text: "Les vulnérabilités publiées sont intégrées." },
+    { title: "Produit", text: "Rapprochées des produits des actifs critiques." },
+    { title: "Responsable", text: "Identifié à partir de l’inventaire des actifs." },
+    { title: "Remédiation", text: "Alertée, suivie et mesurée par des KPI." },
+  ]}
+/>
+
+Un scan montre ce qui était vulnérable le jour du scan. Ce produit prend le chemin inverse : il part de la
+publication et cherche quels actifs pourraient être touchés.
+
+**Décision : identifier le responsable automatiquement.** Une liste de vulnérabilités sans équipe responsable
+produit des discussions, pas des corrections. L’inventaire des actifs contient déjà ce lien : le produit s’en sert.
+
+**Décision : deux vitesses.** Une CVE critique déclenche une alerte immédiate. Un digest
+hebdomadaire donne la vue d’ensemble, afin que les alertes restent assez rares pour être lues.
+
+**Compromis :** le résultat vaut ce que vaut l’inventaire. Une entrée absente ou périmée entraîne un rapprochement
+manqué ou un mauvais destinataire. La qualité de l’inventaire devient ainsi un sujet de sécurité à part entière.
+
+## Produit 3 : protection des données face à l’IA générative
+
+<Flow
+  label="Parcours d’un prompt"
+  steps={[
+    { title: "Navigateur", text: "Une extension voit le contenu là où il est saisi." },
+    { title: "Détection", text: "Des règles cherchent des motifs de données sensibles." },
+    { title: "Score de risque", text: "Les correspondances sont pondérées, pas seulement comptées." },
+    { title: "Politique", text: "Le backend détermine la politique applicable." },
+  ]}
+/>
+
+**Décision : agir dans le navigateur, décider au centre.** Le navigateur est le point où le texte est encore lisible
+et où l’utilisateur peut encore réagir. Les règles et politiques restent dans le backend : les modifier ne dépend
+pas d’une nouvelle version de l’extension.
+
+**Décision : évaluer le risque par un score.** Une seule correspondance est un signal faible. Un score permet aux
+politiques de traiter différemment un cas possible et un cas évident.
+
+**Compromis :** des règles de motifs sont explicables et rapides à adapter, mais elles ne comprennent pas le sens. Un
+contenu sensible reformulé peut passer, et un contenu anodin peut correspondre.
+
+## Considérations de sécurité
+
+De tels produits concentrent ce qu’un attaquant chercherait : des accès aux outils de sécurité, des listes de
+vulnérabilités ouvertes et des fragments de texte sensible. Trois principes guident mon approche :
+
+- **L’accès suit l’identité d’entreprise.** Le produit de protection de l’IA utilise une authentification unique
+  adossée à l’annuaire, et non ses propres comptes.
+- **Un outil de sécurité a sa place dans son propre modèle de menaces.** Ses identifiants et ses constats méritent au
+  moins la protection des systèmes qu’il observe.
+- **La prévention doit être proportionnée.** Un contrôle qui lit ce que les personnes saisissent exige une finalité
+  définie et des politiques claires, pas seulement une réalisation technique.
+
+Les contrôles concrets sont internes et ne sont pas décrits ici.
+
+## Validation
+
+Chaque produit a d’abord dû prouver son utilité sous forme de POC, et se trouve aujourd’hui en
+pilote. Celui qui protège les usages de l’IA compte environ 50 utilisateurs pilotes. Cette phase teste ce qu’un
+prototype ne peut pas montrer : les faux positifs au quotidien, la qualité des données sources et l’effort
+d’exploitation. Les résultats de tests sont internes.
+
+## Résultats
+
+- Un reporting qui demandait au moins une semaine est disponible en quasi temps réel.
+- Six publics, des opérations de sécurité à l’audit, travaillent à partir des mêmes preuves.
+- Les nouvelles CVE parviennent à un responsable identifié, et leur remédiation est mesurée.
+
+## Limites
+
+- Les trois produits sont en pilote. Ils ne sont pas présentés comme achevés ou déployés dans toute l’organisation.
+- Le délai de reporting est le seul effet mesuré avant et après. Je n’ai pas de chiffre publiable sur la vitesse de
+  remédiation ou les fuites évitées.
+- Rien sur cette page n’est vérifiable de l’extérieur. Son pendant public est
+  [Security Headers Analyzer](/fr/projects/security-headers-analyzer/), dont le code et les décisions sont ouverts.

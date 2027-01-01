@@ -1,6 +1,6 @@
-import type { FeaturedProject } from "@/lib/content/schemas";
+import type { Screenshot as ScreenshotData } from "@/lib/content/schemas";
 
-export function Screenshot({ screenshot }: { screenshot: FeaturedProject["featured"]["screenshot"] }) {
+export function Screenshot({ screenshot }: { screenshot: ScreenshotData }) {
   const { wide, narrow, alt, caption } = screenshot;
   return (
     <figure>
@@ -13,7 +13,7 @@ export function Screenshot({ screenshot }: { screenshot: FeaturedProject["featur
           alt={alt}
           loading="lazy"
           decoding="async"
-          className="h-auto w-full rounded-lg border border-line"
+          className="h-auto w-full rounded-sm border border-line"
         />
       </picture>
       <figcaption className="mt-3 text-sm text-muted">{caption}</figcaption>

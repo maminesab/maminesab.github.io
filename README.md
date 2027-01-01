@@ -1,6 +1,6 @@
 # Portfolio
 
-Static website built with Next.js, TypeScript and Tailwind CSS, made for GitHub Pages.
+Static website in English and French, built with Next.js, TypeScript and Tailwind CSS, made for GitHub Pages.
 
 ## Commands
 
@@ -22,12 +22,13 @@ Before the first browser test: `npx playwright install --only-shell chromium`.
 
 | Path | Content |
 |---|---|
-| `content/` | All text and personal data, typed. The only place to edit content |
+| `content/` | All text and personal data in both languages, typed. The only place to edit content |
 | `content/site.ts` | Site identity, professional title and release switch |
-| `content/case-studies/`, `content/blog/` | Long texts in MDX. See [writing](docs/WRITING.md) |
+| `content/case-studies/`, `content/blog/` | Long texts in MDX, one file for each language. See [writing](docs/WRITING.md) |
 | `src/lib/content/` | Schemas and checks; invalid content stops the build |
+| `src/views/` | One file for each page; both languages use it |
 | `src/components/` | Reusable components. They receive content as props |
 | `src/app/globals.css` | Design tokens: colours, type sizes |
-| `src/lib/routes.ts` | Public routes; add new static pages here for the sitemap |
+| `src/lib/routes.ts`, `src/views/index.tsx` | List of pages; add a new page in both |
 | `scripts/` | CSP, export checks, preview server |
 | `docs/` | [Deployment](docs/DEPLOYMENT.md), [security](docs/SECURITY.md) and [writing](docs/WRITING.md) |

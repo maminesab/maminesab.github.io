@@ -1,0 +1,190 @@
+---
+description: La conception d’un scanner qui juge la configuration de sécurité HTTP dans son contexte et qu’il est difficile de détourner vers un réseau interne.
+---
+
+## Contexte
+
+Lister les en-têtes de sécurité absents est un problème résolu. Décider si une configuration est faible ne l’est pas.
+Une API JSON n’a pas besoin des en-têtes d’une page HTML, un cookie de préférence n’est pas un cookie de session, et
+une Content Security Policy peut être présente tout en autorisant n’importe quel script. Les outils qui ignorent ce
+contexte produisent des rapports que les équipes finissent par ignorer.
+
+Le second problème est le scanner lui-même. Un logiciel qui interroge toute adresse qu’on lui donne est une faille
+SSRF qui n’attend qu’un utilisateur. Le projet s’est donc fixé trois exigences :
+
+- **Chaque constat doit être vérifiable.** Il contient la preuve, la raison, l’impact et une correction proposée.
+- **L’outil doit dire quand il ne peut pas juger.** Un cas incertain n’est pas un échec.
+- **Le scanner doit être sûr à exploiter.** Personne ne doit pouvoir s’en servir pour atteindre un système interne.
+
+## Ma contribution
+
+Je suis l’auteur de ce projet et je l’ai développé avec des outils d’IA.
+
+| Partie | Contribution |
+|---|---|
+| Architecture et décisions techniques | Ma responsabilité |
+| Réalisation | Développée avec l’assistance d’outils d’IA |
+| Revue de code et validation | Ma responsabilité, avec l’appui des contrôles automatisés décrits plus bas |
+
+Je ne prétends pas avoir écrit moi-même chaque ligne. L’historique public le montre aussi : tous les commits jusqu’à
+la version 0.3.0 citent l’outil d’IA comme coauteur.
+
+## Modèle de menaces
+
+Le scanner lit des serveurs auxquels il ne fait pas confiance, et son application web accepte des adresses saisies
+par des utilisateurs. La conception couvre ces attaques :
+
+| Attaque | Protection |
+|---|---|
+| Une adresse qui pointe vers un système interne | Adresses publiques uniquement par défaut ; services de métadonnées cloud toujours refusés |
+| Un nom résolu différemment après le contrôle (DNS rebinding) | La connexion utilise l’adresse contrôlée |
+| Une redirection vers un système interne | Chaque redirection est contrôlée à nouveau |
+| Des valeurs d’en-tête hostiles | Analyse bornée, rapports échappés, protection contre les formules de tableur |
+| Un serveur qui répond indéfiniment au ralenti | Une durée limite pour la requête entière |
+| L’usage contre les systèmes d’autrui | Confirmation explicite ou fichier de périmètre, nombre de requêtes limité et pause entre elles |
+
+## Architecture
+
+<Flow
+  label="Parcours d’un scan"
+  steps={[
+    { title: "Collecteur", text: "Valide, se connecte, lit les en-têtes. Seule partie ayant accès au réseau." },
+    { title: "Analyseurs", text: "Fonctions pures pour les en-têtes, la CSP, les cookies et les redirections." },
+    { title: "Moteur", text: "Ajoute sévérité, confiance et explication à partir de fichiers de règles." },
+    { title: "Rapports", text: "Texte, JSON, SARIF, CSV, HTML et Markdown." },
+  ]}
+/>
+
+La ligne de commande et l’application web exécutent le même scanner. L’application web y ajoute les cibles, la
+planification, l’historique, les rôles et un journal d’audit. Elle s’appuie sur PostgreSQL et des processus de
+travail séparés.
+
+Un test garantit cette séparation. Il lit les imports de chaque module d’analyse, de moteur et de rapport, et échoue
+si l’un d’eux utilise une bibliothèque réseau. Toute l’analyse peut ainsi être testée avec des en-têtes enregistrés,
+et la commande `analyze` fonctionne sans aucun accès réseau.
+
+## Décision 1 : se connecter à l’adresse contrôlée
+
+Valider un nom d’hôte, puis laisser la bibliothèque HTTP le résoudre à nouveau, laisse un écart entre le contrôle et
+l’usage. Un attaquant qui maîtrise la réponse DNS renvoie d’abord une adresse publique, puis une adresse interne.
+
+Le collecteur résout le nom une seule fois, et chaque adresse renvoyée doit être acceptable. Il se connecte ensuite
+directement à l’une d’elles. Le vrai nom est transmis dans l’en-tête `Host` et la négociation TLS : le certificat est
+donc toujours vérifié par rapport au nom.
+
+```python
+@property
+def host_header(self) -> str:
+    host = f"[{self.host}]" if ":" in self.host else self.host
+    return host if self.port == DEFAULT_PORTS[self.scheme] else f"{host}:{self.port}"
+
+def pinned_url(self, ip: str) -> str:
+    """URL that connects to a validated IP; the real name travels in Host and SNI."""
+    literal = f"[{ip}]" if ":" in ip else ip
+    return f"{self.scheme}://{literal}:{self.port}{self.path}"
+```
+
+*Extrait de [url_validator.py](https://github.com/maminesab/security-headers-analyzer/blob/v0.3.0/src/security_headers_analyzer/collector/url_validator.py), version 0.3.0.*
+
+IPv6 demande une attention particulière, car certains formats contiennent une adresse IPv4. Les adresses IPv4-mapped
+et NAT64 sont jugées selon l’adresse qu’elles contiennent. Les adresses de tunnel 6to4 sont refusées par défaut.
+
+**Compromis :** le collecteur essaie jusqu’à trois adresses l’une après l’autre, et non en parallèle comme un
+navigateur. Il ignore aussi les réglages de proxy, car un proxy contournerait le contrôle.
+
+## Décision 2 : quatre résultats au lieu de deux
+
+| Résultat | Signification |
+|---|---|
+| `pass` | Le contrôle est en place |
+| `fail` | Le contrôle est absent ou faible, preuve à l’appui |
+| `not_applicable` | Le contrôle n’a pas de sens ici, comme une CSP pour une API JSON |
+| `not_assessed` | L’outil n’a pas pu ou pas dû juger |
+
+Sévérité et confiance sont deux valeurs distinctes, dont découle la priorité. Aucun score global ne masque les
+raisons.
+
+**Compromis :** les rapports sont plus longs, et les lecteurs doivent apprendre deux états de plus.
+
+## Décision 3 : lire une CSP comme un navigateur
+
+L’analyse de la CSP suit les règles qui déterminent ce qui s’exécute réellement :
+
+- `script-src` se replie sur `default-src`.
+- Avec plusieurs politiques, une faiblesse ne compte que si toutes les politiques appliquées l’autorisent.
+- Un nonce, un hash ou `strict-dynamic` rend `unsafe-inline` sans effet dans le navigateur : il n’est pas signalé.
+- Une politique en mode report-only ne compte pas comme une protection.
+- Deux requêtes indépendantes montrent si un nonce est réutilisé.
+
+**Compromis :** la logique est plus complexe qu’une recherche de texte et demande beaucoup plus de cas de test.
+
+## Décision 4 : PostgreSQL comme file de tâches
+
+Les scans planifiés ont besoin d’une file. La base de données était déjà là : la table des rapports sert donc de
+file, sans service supplémentaire à exploiter.
+
+Un processus réserve le rapport le plus ancien avec `FOR UPDATE SKIP LOCKED`, ce qui permet à plusieurs processus de
+prendre des tâches différentes sans s’attendre. Il conserve la tâche grâce à un bail qu’il renouvelle. S’il
+disparaît, le bail expire et le scan retourne dans la file. Chaque réservation augmente un numéro de tentative, et le
+résultat tardif d’une tentative antérieure est écarté.
+
+**Compromis :** un courtier de messages dédié offrirait plus de fonctions, mais aussi un système de plus à sécuriser
+et à mettre à jour.
+
+## Sécuriser l’application web
+
+L’application web ajoute des comptes, des résultats enregistrés et des scans planifiés. Elle a donc ses propres
+contrôles :
+
+- Chaque route indique le rôle requis, et un test demande chaque page avec chaque rôle.
+- Les formulaires portent un jeton lié à la session, et l’origine de chaque requête est vérifiée.
+- Une modification et son entrée d’audit sont écrites dans une même transaction. Le rôle de base de données de
+  l’application peut compléter le journal d’audit, mais pas en modifier ni en supprimer les entrées.
+- Un scan planifié ne peut contacter que les hôtes enregistrés pour sa cible.
+- Les conteneurs fonctionnent sans droits root, avec un système de fichiers en lecture seule et sans capacités Linux.
+
+**Compromis :** ces réglages stricts demandent plus de configuration. L’accès depuis une autre machine exige HTTPS ou
+une dérogation explicite.
+
+## Ce que les tests et la revue ont révélé
+
+Des tests de propriétés génèrent automatiquement des entrées hostiles. Ils ont mis au jour deux types de problèmes
+avant la publication :
+
+- Un `max-age` HSTS de plusieurs milliers de chiffres pouvait faire planter le scanner.
+- Deux expressions régulières devenaient extrêmement lentes sur des valeurs hostiles : 35 secondes pour un en-tête de
+  64 Ko. Elles sont désormais bornées.
+
+Une revue de sécurité interne de la version 0.3.0, avec des outils automatisés et une lecture manuelle, a trouvé deux
+faiblesses de sévérité élevée, toutes deux corrigées et couvertes par des tests :
+
+- Un site qui envoyait un octet de temps en temps pouvait occuper un processus indéfiniment. Une requête entière a
+  maintenant une durée limite.
+- Le contrôle des sauvegardes ne lisait que la table des matières : une sauvegarde endommagée pouvait donc passer. Il
+  lit maintenant le fichier complet.
+
+La [revue](https://github.com/maminesab/security-headers-analyzer/blob/v0.3.0/docs/SECURITY_AUDIT.md) est publique (en
+anglais), y compris les constats de moindre sévérité et les risques restants.
+
+## Contrôles qualité
+
+La version 0.3.0 compte 41 règles documentées et 398 fonctions de test. Chaque modification passe par l’analyse
+statique, la vérification des types et des tests sur deux versions de Python ainsi que sur la vraie configuration de
+conteneurs. D’autres tâches recherchent des vulnérabilités connues et des secrets dans les dépendances, l’image de
+conteneur, le code et l’historique git.
+
+## Résultats
+
+La version 0.3.0 est publiée en open source. Les mêmes règles s’exécutent en ligne de commande, dans un pipeline CI, où
+un seuil de sévérité détermine le code de retour, et dans l’application web, où deux rapports peuvent être comparés
+pour montrer ce qui est nouveau, résolu ou encore ouvert. La sortie SARIF permet aux outils d’analyse de code de lire
+les constats.
+
+## Limites
+
+- Les pages protégées par une connexion ne sont pas vues, et CORS n’est pas encore contrôlé.
+- Les constats décrivent une configuration faible, pas des attaques prouvées. Un succès ne signifie pas qu’un site est
+  sûr.
+- L’application web n’a ni authentification unique ni second facteur.
+- Aucun audit indépendant n’a été réalisé.
+- La précision n’a pas été comparée à celle d’autres outils dans un banc d’essai publié. C’est prévu.

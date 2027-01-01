@@ -3,12 +3,17 @@
 import { Menu, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
-import type { NavigationItem } from "@/lib/content/schemas";
+import type { Navigation } from "@/lib/content/schemas";
 
 const loadPanel = () => import("./mobile-menu-panel");
 const MobileMenuPanel = dynamic(() => loadPanel().then((module) => module.MobileMenuPanel));
 
-export function MobileMenu({ navigation }: { navigation: NavigationItem[] }) {
+interface MobileMenuProps {
+  navigation: Navigation;
+  labels: { menu: string; navigation: string };
+}
+
+export function MobileMenu({ navigation, labels }: MobileMenuProps) {
   const [open, setOpen] = useState(false);
   const [used, setUsed] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -26,7 +31,7 @@ export function MobileMenu({ navigation }: { navigation: NavigationItem[] }) {
 
   const Icon = open ? X : Menu;
   return (
-    <div className="md:hidden">
+    <div className="lg:hidden">
       <button
         ref={button}
         type="button"
@@ -39,13 +44,13 @@ export function MobileMenu({ navigation }: { navigation: NavigationItem[] }) {
           setUsed(true);
           setOpen(!open);
         }}
-        className="-mr-3 flex min-h-11 items-center gap-2 px-3"
+        className="-mr-3 flex min-h-11 min-w-11 justify-center items-center gap-2 px-3"
       >
-        Menu
+        <span className="max-sm:sr-only">{labels.menu}</span>
         <Icon aria-hidden="true" className="size-5" />
       </button>
       <div id="mobile-menu" className="absolute inset-x-0 top-full">
-        {used && <MobileMenuPanel open={open} navigation={navigation} onNavigate={() => setOpen(false)} />}
+        {used && <MobileMenuPanel open={open} label={labels.navigation} navigation={navigation} onNavigate={() => setOpen(false)} />}
       </div>
     </div>
   );

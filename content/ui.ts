@@ -1,0 +1,62 @@
+import type { Ui } from "../src/lib/content/schemas.ts";
+import type { Raw } from "../src/lib/i18n.ts";
+
+/** Labels of the interface. */
+export const ui: Raw<Ui> = {
+  skipToContent: { en: "Skip to content", fr: "Aller au contenu" },
+  mainNavigation: { en: "Main", fr: "Principale" },
+  footerNavigation: { en: "Footer", fr: "Pied de page" },
+  profiles: { en: "Profiles", fr: "Profils" },
+  menu: { en: "Menu", fr: "Menu" },
+  // Describes the other language, in that language.
+  switchLanguage: {
+    name: { en: "Français", fr: "English" },
+    short: { en: "FR", fr: "EN" },
+    description: { en: "Lire cette page en français", fr: "Read this page in English" },
+  },
+  switchTheme: { en: "Switch between dark and light mode", fr: "Basculer entre mode sombre et mode clair" },
+  viewProjects: { en: "View projects", fr: "Voir les projets" },
+  contact: { en: "Contact", fr: "Contact" },
+  selectedWork: { en: "Selected work", fr: "Travaux choisis" },
+  experience: { en: "Experience", fr: "Expérience" },
+  fullExperience: { en: "Responsibilities and education", fr: "Responsabilités et formation" },
+  expertise: { en: "Expertise", fr: "Expertise" },
+  allExpertise: { en: "How I apply it", fr: "Comment je l’applique" },
+  latestArticles: { en: "From the blog", fr: "Sur le blog" },
+  allArticles: { en: "All articles", fr: "Tous les articles" },
+  /** After the number of minutes */
+  minutesToRead: { en: "min read", fr: "min de lecture" },
+  aiAssistedArticle: { en: "Written with assistance from an AI tool.", fr: "Rédigé avec l’assistance d’un outil d’IA." },
+  feed: { en: "RSS feed", fr: "Flux RSS" },
+  allProjects: { en: "All projects", fr: "Tous les projets" },
+  present: { en: "present", fr: "aujourd’hui" },
+  outcome: { en: "Outcome", fr: "Résultat" },
+  status: { en: "Status", fr: "Statut" },
+  role: { en: "Role", fr: "Rôle" },
+  evidence: { en: "Evidence", fr: "Preuve" },
+  topics: { en: "Topics and technologies", fr: "Sujets et technologies" },
+  of: { en: "of", fr: "de" },
+  statuses: {
+    released: { en: "Released", fr: "Publié" },
+    pilot: { en: "Pilot", fr: "Pilote" },
+    lab: { en: "Lab", fr: "Lab" },
+  },
+  kinds: {
+    professional: { en: "Professional work", fr: "Travail professionnel" },
+    "open-source": { en: "Open source", fr: "Open source" },
+    lab: { en: "Lab work", fr: "Travaux de laboratoire" },
+  },
+  readCaseStudy: { en: "Read the case study", fr: "Lire l’étude de cas" },
+  useOfAi: { en: "Use of AI", fr: "Usage de l’IA" },
+  onThisPage: { en: "On this page", fr: "Sur cette page" },
+  table: { en: "Table", fr: "Tableau" },
+  codeExample: { en: "Code example", fr: "Exemple de code" },
+  shownIn: { en: "Shown in", fr: "Appliqué dans" },
+  toolkit: { en: "Tools and standards", fr: "Outils et normes" },
+  education: { en: "Education", fr: "Formation" },
+  background: { en: "Background", fr: "Parcours" },
+  howIWork: { en: "How I work", fr: "Ma méthode" },
+  languages: { en: "Languages", fr: "Langues" },
+  projectReports: { en: "Project reports", fr: "Signalements" },
+  privacy: { en: "This site uses no cookies and no tracking.", fr: "Ce site n’utilise ni cookies ni traceurs." },
+};

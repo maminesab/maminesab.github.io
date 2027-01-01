@@ -1,28 +1,37 @@
 @import "tailwindcss";
 
-/* Design tokens. Green marks interaction and status only. */
+/* Design tokens. Blue marks interaction only; the photograph is the one warm element. */
 @theme {
   --color-*: initial;
-  --color-canvas: #0b0d0c;
-  --color-surface: #131614;
-  --color-line: #29302b;
-  --color-control: #66716a;
-  --color-ink: #ebeeea;
-  --color-muted: #a5aea7;
-  --color-signal: #3fe081;
+  --color-canvas: #101216;
+  --color-surface: #191c22;
+  --color-line: #2c3039;
+  --color-control: #717988;
+  --color-ink: #eceef2;
+  --color-muted: #abb1bd;
+  --color-accent: #a9c0ff;
 
-  --text-display: clamp(2.625rem, 1.3rem + 5.6vw, 5.5rem);
-  --text-display--line-height: 1;
-  --text-display--letter-spacing: -0.03em;
-  --text-page: clamp(2.25rem, 1.5rem + 3.2vw, 4rem);
-  --text-page--line-height: 1.05;
-  --text-page--letter-spacing: -0.025em;
-  --text-title: clamp(1.75rem, 1.3rem + 1.9vw, 2.75rem);
-  --text-title--line-height: 1.1;
-  --text-title--letter-spacing: -0.02em;
+  --text-display: clamp(2.5rem, 1.5rem + 4vw, 4.75rem);
+  --text-display--line-height: 1.04;
+  --text-display--letter-spacing: -0.022em;
+  --text-page: clamp(2.375rem, 1.6rem + 3vw, 4rem);
+  --text-page--line-height: 1.06;
+  --text-page--letter-spacing: -0.02em;
+  --text-section: clamp(2rem, 1.5rem + 2vw, 3.125rem);
+  --text-section--line-height: 1.1;
+  --text-section--letter-spacing: -0.018em;
+  --text-title: clamp(1.625rem, 1.4rem + 0.9vw, 2.125rem);
+  --text-title--line-height: 1.15;
+  --text-title--letter-spacing: -0.014em;
+  --text-lead: clamp(1.1875rem, 1.1rem + 0.4vw, 1.375rem);
+  --text-lead--line-height: 1.55;
 }
 
+/* The theme script sets data-theme before the first paint. Dark is the default. */
+@custom-variant light (&:where([data-theme="light"] *));
+
 @theme inline {
+  --font-serif: var(--font-source-serif), ui-serif, Georgia, serif;
   --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-spline-mono), ui-monospace, monospace;
 }
@@ -33,14 +42,25 @@
     scroll-padding-top: 6rem;
   }
 
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --color-canvas: #f8f9fb;
+    --color-surface: #e9ecf1;
+    --color-line: #d2d7df;
+    --color-control: #6f7786;
+    --color-ink: #15181d;
+    --color-muted: #4c5462;
+    --color-accent: #2c4cb4;
+  }
+
   :focus-visible {
-    outline: 2px solid var(--color-signal);
+    outline: 2px solid var(--color-accent);
     outline-offset: 4px;
     border-radius: 2px;
   }
 
   ::selection {
-    background: var(--color-signal);
+    background: var(--color-accent);
     color: var(--color-canvas);
   }
 
@@ -58,18 +78,14 @@
   }
 }
 
-@utility wide {
-  font-stretch: 116%;
-}
-
 @utility text-link {
   text-decoration-line: underline;
-  text-decoration-color: var(--color-signal);
+  text-decoration-color: var(--color-accent);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.3em;
   transition: color 150ms;
 
   &:hover {
-    color: var(--color-signal);
+    color: var(--color-accent);
   }
 }

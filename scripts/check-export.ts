@@ -2,7 +2,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { site } from "../content/site.ts";
-import { readPosts } from "../src/lib/content/documents.ts";
 import { checkPage, idsOf } from "./lib/check-page.ts";
 import { exportedFiles, flatSegmentPath, outDir, root } from "./lib/export-files.ts";
 
@@ -11,7 +10,7 @@ const fileSet = new Set(files);
 const problems: string[] = [];
 const read = (file: string) => readFileSync(join(outDir, file), "utf8");
 
-for (const required of ["index.html", "404.html", "sitemap.xml", "robots.txt", ".nojekyll"]) {
+for (const required of ["index.html", "fr/index.html", "404.html", "sitemap.xml", "robots.txt", ".nojekyll"]) {
   if (!fileSet.has(required)) problems.push(`${required}: missing`);
 }
 
@@ -26,18 +25,6 @@ if (fileSet.has("sitemap.xml")) {
     const { origin, pathname } = new URL(url!);
     if (origin !== site.url) problems.push(`sitemap.xml: wrong origin in ${url}`);
     if (!fileSet.has(`${pathname.slice(1)}index.html`)) problems.push(`sitemap.xml: no page for ${url}`);
-  }
-}
-
-const withDrafts = process.env.SHOW_DRAFTS === "1";
-if (withDrafts) {
-  console.warn("This export contains drafts. Do not publish it.");
-} else {
-  const texts = files.filter((name) => /\.(html|txt|js|json|xml)$/.test(name)).map((name) => [name, read(name)] as const);
-  for (const draft of readPosts().filter((post) => post.draft)) {
-    for (const [name, text] of texts) {
-      if (text.includes(draft.title) || text.includes(draft.slug)) problems.push(`${name}: contains the draft ${draft.slug}`);
-    }
   }
 }
 

@@ -1,74 +1,64 @@
 import { z } from "zod";
 
+// Schemas of the content in one language. The files in content/ hold both languages, see src/lib/i18n.ts.
+
 const text = z.string().trim().min(1);
 const id = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "use lowercase words joined by hyphens");
 const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "use YYYY-MM");
 const httpsUrl = z.url({ protocol: /^https$/ });
+const mailUrl = z.url({ protocol: /^mailto$/ });
+const titled = z.strictObject({ title: text, text });
+
+const imageSchema = z.strictObject({
+  src: z.string().startsWith("/images/"),
+  width: z.int().positive(),
+  height: z.int().positive(),
+});
 
 export const siteSchema = z.strictObject({
   url: httpsUrl,
-  locale: text,
   name: text,
-  /** Shown on the site. null leaves it out of all pages. */
-  professionalTitle: text.nullable(),
-  /** false while the title is provisional. This blocks the release check. */
-  professionalTitleConfirmed: z.boolean(),
-  description: text.max(160),
+  professionalTitle: text,
+  description: text.max(170),
   /** false keeps the site out of search engines and blocks the release check. */
   releaseApproved: z.boolean(),
 });
 
 export const profileSchema = z.strictObject({
-  location: text,
   headline: text,
   introduction: text,
   languages: z.array(text).min(1),
-  links: z
-    .array(z.strictObject({ id: z.enum(["linkedin", "github"]), label: text, url: httpsUrl }))
-    .min(1),
+  links: z.array(z.strictObject({ id: z.enum(["email", "linkedin", "github"]), label: text, url: z.union([httpsUrl, mailUrl]) })).min(1),
+  portrait: z.strictObject({ alt: text, large: imageSchema, small: imageSchema }),
   contactNote: text,
   /** Paragraphs of the About page. */
   about: z.array(text).min(1),
-  principles: z.array(z.strictObject({ title: text, text })).min(1),
+  principles: z.array(titled).min(1),
   /** Other reasons to get in touch, with the right channel. */
   contactTopics: z.array(z.strictObject({ title: text, text, link: z.strictObject({ label: text, url: httpsUrl }) })),
 });
 
-const navigationItem = z.strictObject({
-  label: text,
-  href: z.string().regex(/^\/([a-z0-9-]+\/)*$/, "use a path with trailing slash"),
-  /** true: shown only when an article is published */
-  needsPosts: z.boolean().optional(),
-});
-
-export const navigationSchema = z.strictObject({
-  /** Header and footer */
-  main: z.array(navigationItem).min(1),
-  /** Footer only */
-  more: z.array(navigationItem),
-});
-
-const period = {
-  start: month,
-  /** null: still ongoing */
-  end: month.nullable(),
-};
-const inOrder = (item: { start: string; end: string | null }) => item.end === null || item.start <= item.end;
+export const navigationSchema = z
+  .array(z.strictObject({ label: text, href: z.string().regex(/^\/([a-z0-9-]+\/)*$/, "use a path with trailing slash") }))
+  .min(1);
 
 export const experienceSchema = z.array(
   z
     .strictObject({
       id,
-      /** null: use the professional title, or `titleFallback` if there is none */
-      title: text.nullable(),
-      titleFallback: text.optional(),
+      title: text,
       organization: text,
-      location: text,
-      ...period,
-      highlights: z.array(text).min(1),
+      location: text.optional(),
+      start: month,
+      /** null: still ongoing */
+      end: month.nullable(),
+      /** What the role is about. Also shown on the home page. */
+      summary: text,
+      areas: z.array(z.strictObject({ title: text, items: z.array(text).min(1) })).min(1),
+      /** Only results that a source confirms. */
+      outcome: text.optional(),
     })
-    .refine(inOrder, "end is before start")
-    .refine((role) => role.title !== null || role.titleFallback, "a role without title needs titleFallback"),
+    .refine((role) => role.end === null || role.start <= role.end, "end is before start"),
 );
 
 export const educationSchema = z.array(
@@ -77,90 +67,114 @@ export const educationSchema = z.array(
     .refine((item) => item.startYear <= item.endYear, "end is before start"),
 );
 
-export const projectStatuses = ["released", "pilot", "lab", "archived"] as const;
+export const projectStatuses = ["released", "pilot", "lab"] as const;
+export const projectKinds = ["professional", "open-source", "lab"] as const;
 
-const imageSchema = z.strictObject({
-  src: z.string().startsWith("/images/"),
-  width: z.int().positive(),
-  height: z.int().positive(),
-});
+export const flowSchema = z.strictObject({ label: text, steps: z.array(titled).min(2) });
 
 export const projectSchema = z.strictObject({
   slug: id,
   title: text,
+  kind: z.enum(projectKinds),
   summary: text,
   status: z.enum(projectStatuses),
   role: text,
   /** How AI tools were used, in the author's words. */
   aiUse: text.optional(),
-  technologies: z.array(text).min(1),
+  topics: z.array(text).min(1),
   /** What a visitor can check. Required, so that no project looks proven when it is not. */
   evidence: z.discriminatedUnion("kind", [
     z.strictObject({ kind: z.literal("public"), label: text, url: httpsUrl }),
-    z.strictObject({ kind: z.literal("unpublished"), label: text }),
+    z.strictObject({ kind: z.literal("private"), label: text }),
   ]),
-  /** true: content/case-studies/<slug>.mdx exists */
+  /** true: content/case-studies/<slug>.en.mdx and .fr.mdx exist */
   caseStudy: z.boolean(),
-  featured: z
-    .strictObject({
-      points: z.array(z.strictObject({ title: text, text })).min(1),
-      limits: text,
-      screenshot: z.strictObject({ alt: text, caption: text, wide: imageSchema, narrow: imageSchema }),
-    })
-    .optional(),
+  /** true: shown on the home page */
+  featured: z.boolean(),
+  points: z.array(titled).min(1),
+  flow: flowSchema.optional(),
+  screenshot: z.strictObject({ alt: text, caption: text, wide: imageSchema, narrow: imageSchema }).optional(),
 });
-export const projectsSchema = z.array(projectSchema);
 
 /** Title and introduction of each page. */
 export const pagesSchema = z.record(
-  z.enum(["about", "experience", "projects", "skills", "certifications", "blog", "contact"]),
-  z.strictObject({ title: text, introduction: text, description: text.max(160) }),
+  z.enum(["projects", "experience", "expertise", "blog", "about", "contact"]),
+  z.strictObject({ title: text, introduction: text, description: text.max(170) }),
 );
 
-export const focusAreasSchema = z.array(z.strictObject({ title: text, text })).min(1);
-
-export const credentialsSchema = z.array(
+export const expertiseSchema = z.array(
   z.strictObject({
     id,
     title: text,
-    issuer: text,
-    /** null: the source gives no date */
-    date: month.nullable(),
-    /** Keeps courses apart from certifications. */
-    type: z.enum(["certification", "certificate", "learning-path", "course", "workshop"]),
-    note: text.optional(),
-    verifyUrl: httpsUrl.optional(),
+    /** One sentence for the home page. */
+    summary: text,
+    /** What was done with it, not what it means. */
+    practice: z.array(text).min(1),
+    /** Ids of roles and projects that show it. */
+    shownIn: z.array(id).min(1),
   }),
 );
 
-/** Named in the CV, but without a project or role that shows it. */
-export const familiarWithSchema = z.array(text);
+export const toolkitSchema = z.array(z.strictObject({ title: text, items: z.array(text).min(1) }));
 
-export const skillGroupsSchema = z.array(
-  z.strictObject({
-    title: text,
-    skills: z
-      .array(
-        z.strictObject({
-          name: text,
-          /** Ids of roles, projects or credentials where the skill was used. Empty: professional experience */
-          usedIn: z.array(id),
-        }),
-      )
-      .min(1),
-  }),
-);
+/** Labels of the interface. */
+export const uiSchema = z.strictObject({
+  skipToContent: text,
+  mainNavigation: text,
+  footerNavigation: text,
+  profiles: text,
+  menu: text,
+  switchLanguage: z.strictObject({ name: text, short: text, description: text }),
+  switchTheme: text,
+  viewProjects: text,
+  contact: text,
+  selectedWork: text,
+  experience: text,
+  fullExperience: text,
+  expertise: text,
+  allExpertise: text,
+  latestArticles: text,
+  allArticles: text,
+  minutesToRead: text,
+  aiAssistedArticle: text,
+  feed: text,
+  allProjects: text,
+  present: text,
+  outcome: text,
+  status: text,
+  role: text,
+  evidence: text,
+  topics: text,
+  /** Before the name of a project, for screen readers */
+  of: text,
+  statuses: z.record(z.enum(projectStatuses), text),
+  kinds: z.record(z.enum(projectKinds), text),
+  readCaseStudy: text,
+  useOfAi: text,
+  onThisPage: text,
+  table: text,
+  codeExample: text,
+  shownIn: text,
+  toolkit: text,
+  education: text,
+  background: text,
+  howIWork: text,
+  languages: text,
+  projectReports: text,
+  privacy: text,
+});
 
 export type SiteConfig = z.infer<typeof siteSchema>;
 export type Profile = z.infer<typeof profileSchema>;
 export type ProfileLink = Profile["links"][number];
-export type NavigationItem = z.infer<typeof navigationItem>;
+export type Portrait = Profile["portrait"];
 export type Navigation = z.infer<typeof navigationSchema>;
 export type PageTexts = z.infer<typeof pagesSchema>;
 export type Role = z.infer<typeof experienceSchema>[number];
 export type Education = z.infer<typeof educationSchema>[number];
 export type Project = z.infer<typeof projectSchema>;
-export type FeaturedProject = Project & { featured: NonNullable<Project["featured"]> };
-export type FocusArea = z.infer<typeof focusAreasSchema>[number];
-export type Credential = z.infer<typeof credentialsSchema>[number];
-export type SkillGroup = z.infer<typeof skillGroupsSchema>[number];
+export type Screenshot = NonNullable<Project["screenshot"]>;
+export type FlowDiagram = z.infer<typeof flowSchema>;
+export type Expertise = z.infer<typeof expertiseSchema>[number];
+export type ToolGroup = z.infer<typeof toolkitSchema>[number];
+export type Ui = z.infer<typeof uiSchema>;

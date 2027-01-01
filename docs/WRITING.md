@@ -1,44 +1,57 @@
-# Writing articles and case studies
+# Writing in two languages
 
-Long texts are MDX files: Markdown that can also use the components from `src/mdx-components.tsx`, such as
-`<Flow>` for a diagram. Start headings at level 2 (`##`). They fill the "On this page" list.
+English and French have the same pages, structure and depth. Tests compare both versions.
 
-## Article
+## Short texts
 
-Create `content/blog/<slug>.mdx`. The file name becomes the address. All fields are required, and a mistake
-stops the build.
+They are in the TypeScript files of `content/`. Each text is an object with both languages. A name that is the
+same in both can be a plain string:
+
+```ts
+title: { en: "Experience", fr: "Expérience" },
+issuer: "Cisco",
+```
+
+A missing language stops the build. French uses the curved apostrophe (’) and a non-breaking space before
+`:`, `;`, `?` and `!`. A test reports mistakes.
+
+## Blog article
+
+1. Write a draft in `drafts/`. Git ignores this folder.
+2. When it is ready, create `content/blog/<slug>.en.mdx` and `content/blog/<slug>.fr.mdx`. The slug becomes the
+   address, such as `/blog/my-topic/` and `/fr/blog/my-topic/`.
+3. Start both files with these fields:
 
 ```yaml
 ---
 title: Title of the article
-description: One sentence, at most 200 characters.
-date: null # the publication day, such as 2027-03-01
-draft: true
-tags: [Python]
+description: One or two sentences, at most 200 characters.
+date: 2027-01-31
+tags: [Cloud, Python]
+aiAssisted: false
 ---
 ```
 
-| Where | Drafts |
-|---|---|
-| `npm run dev` | Visible, with a label |
-| Normal build | Left out of pages, feed and sitemap. The export check fails if one appears |
-| Build with `SHOW_DRAFTS=1` | Visible, to test the article layout. The release check refuses it |
+4. End with a section `## Sources`. Tests require it.
+5. Run `npm run dev` to read the article, then `npm run build` and the tests.
 
-**The source files of drafts are readable in a public repository.** Keep confidential texts outside of it.
-
-To publish, check every statement, set `date`, and set `draft: false`. With the first article, the blog appears
-in the navigation and the sitemap.
-
-To test the article layout in PowerShell, then return to the normal build:
-
-```powershell
-$env:SHOW_DRAFTS = "1"; npm run build; npx playwright test drafts; Remove-Item Env:SHOW_DRAFTS; npm run build
-```
+The article then appears in the blog, on the home page (the two newest), in the sitemap and in the RSS feed.
+`aiAssisted: true` adds a sentence that says so.
 
 ## Case study
 
-1. Create `content/case-studies/<slug>.mdx` with a `description`. Use the slug of the project.
+Long texts are MDX files: Markdown that can also use `<Flow>` for a diagram. Start headings at level 2 (`##`).
+They fill the table of contents.
+
+1. Create `content/case-studies/<slug>.en.mdx` and `<slug>.fr.mdx`, each with a `description` in the frontmatter.
+   Use the slug of the project.
 2. Set `caseStudy: true` for the project in `content/projects.ts`.
 
-A test requires a "Limits" section. Write only what the public source can confirm, and nothing about internal
-work of an employer.
+Tests require the sections "My contribution" and "Limits" ("Ma contribution", "Limites"), and the same number of
+headings, lists, tables, diagrams and links in both files.
+
+## Rules for the content
+
+- Write only what a source confirms. State the limits.
+- Describe work for an employer in general terms. Do not connect it to named products.
+- **All files of a public repository are readable**, also unused ones. Keep drafts in `drafts/`, which git ignores.

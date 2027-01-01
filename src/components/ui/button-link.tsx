@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 
 const variants = {
-  primary: "border-signal bg-signal text-canvas hover:border-ink hover:bg-ink",
-  secondary: "border-control text-ink hover:border-signal hover:text-signal",
+  primary: "border-ink bg-ink text-canvas hover:border-accent hover:bg-accent",
+  secondary: "border-control text-ink hover:border-accent hover:text-accent",
 };
 
 interface ButtonLinkProps {

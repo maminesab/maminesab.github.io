@@ -1,15 +1,11 @@
 import type { Navigation } from "../src/lib/content/schemas.ts";
+import type { Raw } from "../src/lib/i18n.ts";
 
-export const navigation: Navigation = {
-  main: [
-    { label: "Projects", href: "/projects/" },
-    { label: "Experience", href: "/experience/" },
-    { label: "About", href: "/about/" },
-    { label: "Blog", href: "/blog/", needsPosts: true },
-    { label: "Contact", href: "/contact/" },
-  ],
-  more: [
-    { label: "Skills", href: "/skills/" },
-    { label: "Certifications", href: "/certifications/" },
-  ],
-};
+export const navigation: Raw<Navigation> = [
+  { label: { en: "Projects", fr: "Projets" }, href: "/projects/" },
+  { label: { en: "Experience", fr: "Expérience" }, href: "/experience/" },
+  { label: { en: "Expertise", fr: "Expertise" }, href: "/expertise/" },
+  { label: { en: "Blog", fr: "Blog" }, href: "/blog/" },
+  { label: { en: "About", fr: "À propos" }, href: "/about/" },
+  { label: { en: "Contact", fr: "Contact" }, href: "/contact/" },
+];

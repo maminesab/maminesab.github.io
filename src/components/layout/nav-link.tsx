@@ -16,7 +16,7 @@ export function NavLink({ href, className, onClick, children }: NavLinkProps) {
   const pathname = usePathname();
   const current = pathname === href ? "page" : pathname.startsWith(href) ? "true" : undefined;
   return (
-    <Link href={href} onClick={onClick} aria-current={current} className={`border-b-2 border-transparent aria-[current]:border-signal aria-[current]:text-ink ${className}`}>
+    <Link href={href} onClick={onClick} aria-current={current} className={`border-b-2 border-transparent aria-[current]:border-accent aria-[current]:text-ink ${className}`}>
       {children}
     </Link>
   );

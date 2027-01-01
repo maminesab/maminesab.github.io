@@ -1,40 +1,33 @@
 import { ArrowUpRight } from "lucide-react";
-import type { Project } from "@/lib/content/schemas";
+import type { Project, Ui } from "@/lib/content/schemas";
 
-const statusLabels: Record<Project["status"], string> = {
-  released: "Released",
-  pilot: "Pilot",
-  lab: "Lab",
-  archived: "Archived",
-};
+interface EvidenceLineProps {
+  project: Pick<Project, "status" | "role" | "evidence" | "title">;
+  ui: Ui;
+}
 
-/** Status, role and proof of a project: what a visitor can trust, and what they can check. */
-export function EvidenceLine({ project }: { project: Pick<Project, "status" | "role" | "evidence" | "title"> }) {
-  const { status, role, evidence, title } = project;
-  const released = status === "released";
+/** Status, role and evidence of a project: how mature it is, and what a visitor can check. */
+export function EvidenceLine({ project: { status, role, evidence, title }, ui }: EvidenceLineProps) {
   return (
-    <dl className="grid gap-x-7 gap-y-3 border-l-2 border-line pl-4 font-mono text-sm sm:grid-cols-[repeat(3,auto)] sm:justify-start">
+    <dl className="grid gap-x-10 gap-y-3 sm:grid-cols-[repeat(3,auto)] sm:justify-start">
       <div>
-        <dt className="text-muted">Status</dt>
-        <dd className="mt-1 flex items-center gap-2">
-          <span
-            aria-hidden="true"
-            className={`size-2.5 rounded-full border ${released ? "border-signal bg-signal" : "border-muted"}`}
-          />
-          {statusLabels[status]}
-        </dd>
+        <dt className="text-sm text-muted">{ui.status}</dt>
+        <dd className="mt-0.5">{ui.statuses[status]}</dd>
       </div>
       <div>
-        <dt className="text-muted">Role</dt>
-        <dd className="mt-1">{role}</dd>
+        <dt className="text-sm text-muted">{ui.role}</dt>
+        <dd className="mt-0.5">{role}</dd>
       </div>
       <div>
-        <dt className="text-muted">Proof</dt>
-        <dd className="mt-1">
+        <dt className="text-sm text-muted">{ui.evidence}</dt>
+        <dd className="mt-0.5">
           {evidence.kind === "public" ? (
             <a href={evidence.url} className="inline-flex items-center gap-1 text-link">
               {evidence.label}
-              <span className="sr-only"> of {title}</span>
+              <span className="sr-only">
+                {" "}
+                {ui.of} {title}
+              </span>
               <ArrowUpRight aria-hidden="true" className="size-4" />
             </a>
           ) : (

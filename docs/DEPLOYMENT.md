@@ -5,10 +5,9 @@ Address: <https://maminesab.github.io>. The workflow is `.github/workflows/pages
 Pull requests and pushes to `main` run all checks but **publish nothing**. Publishing is always started
 by hand.
 
-## Before the first release
+## Before a release
 
-- [ ] `professionalTitle` in `content/site.ts` is checked, and `professionalTitleConfirmed` is `true`
-- [ ] The final pages are ready and their content is approved
+- [ ] The final pages are ready, and their content is approved in both languages
 - [ ] `git status` and `git ls-files` show only files meant for the public
 - [ ] `releaseApproved` is set to `true`. This also allows search engines to index the site
 - [ ] `npm run check:release` reports "Ready for release."
@@ -34,7 +33,7 @@ same files that the browser tests used.
 
 ## After publishing
 
-- [ ] The home page and an unknown address (404 page) work
+- [ ] `/`, `/fr/` and an unknown address (404 page) work
 - [ ] The browser console shows no CSP errors
 - [ ] `/sitemap.xml` and `/robots.txt` show the right address
 - [ ] **Settings → Pages** shows "Enforce HTTPS" as active

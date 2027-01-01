@@ -12,6 +12,7 @@ const contentSchema = z
     projects: z.array(schemas.projectSchema),
     expertise: schemas.expertiseSchema,
     toolkit: schemas.toolkitSchema,
+    privacy: schemas.privacySchema,
     ui: schemas.uiSchema,
   })
   .superRefine((content, context) => {

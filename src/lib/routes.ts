@@ -12,5 +12,6 @@ export function publicPaths(projects: Pick<Project, "slug" | "caseStudy">[], pos
     ...posts.map((post) => `/blog/${post.slug}/`),
     "/about/",
     "/contact/",
+    "/feedback/",
   ];
 }

@@ -7,6 +7,7 @@ import { readPosts } from "@/lib/content/documents";
 import { localePath, locales } from "@/lib/i18n";
 import { buildPageMetadata, buildSiteMetadata, siteTitle } from "@/lib/metadata";
 import { publicPaths } from "@/lib/routes";
+import { analyticsToken } from "@/lib/third-party";
 import { personJsonLd } from "@/lib/structured-data";
 import { pageFor, staticPaths } from "@/views";
 
@@ -64,7 +65,16 @@ it("escapes markup in structured data", () => {
   expect(JSON.parse(personJsonLd(site, profile, "fr"))).toMatchObject({ url: `${site.url}/fr/` });
 });
 
-it("release check waits for the approval", () => {
-  expect(releaseBlockers({ releaseApproved: false })).toHaveLength(1);
-  expect(releaseBlockers({ releaseApproved: true })).toEqual([]);
+it("release check waits for the approval, the forms and the analytics token", () => {
+  const ready = { releaseApproved: true, feedbackForm: { en: "abc123", fr: "def456" } };
+  expect(releaseBlockers(ready, "token")).toEqual([]);
+  expect(releaseBlockers({ ...ready, releaseApproved: false }, "token")).toHaveLength(1);
+  expect(releaseBlockers({ ...ready, feedbackForm: { en: "abc123", fr: "" } }, "token")).toHaveLength(1);
+  expect(releaseBlockers(ready, undefined)).toHaveLength(1);
+});
+
+it("accepts only a plain analytics token", () => {
+  expect(analyticsToken("")).toBeUndefined();
+  expect(analyticsToken(` ${"a1".repeat(16)}\n`)).toBe("a1".repeat(16));
+  expect(() => analyticsToken("<script></script>")).toThrow(/32-character/);
 });

@@ -20,6 +20,8 @@ concurrency:
 
 env:
   NEXT_TELEMETRY_DISABLED: "1"
+  # A repository variable, not a secret: the token is visible in the published pages.
+  CLOUDFLARE_ANALYTICS_TOKEN: ${{ vars.CLOUDFLARE_ANALYTICS_TOKEN }}
 
 jobs:
   check:

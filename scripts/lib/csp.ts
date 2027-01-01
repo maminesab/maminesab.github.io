@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { analyticsEndpoint, analyticsScript, formBase } from "../../src/lib/third-party.ts";
 import { type DefaultTreeAdapterMap, parse } from "parse5";
 
 type Node = DefaultTreeAdapterMap["node"];
@@ -37,15 +38,22 @@ export function inlineScriptHashes(html: string): string[] {
   return [...new Set(hashes)];
 }
 
-export function buildPolicy(scriptHashes: string[]): string {
+const loadsAnalytics = (html: string) => elements(html).some((el) => el.tagName === "script" && attribute(el, "src") === analyticsScript);
+
+/** The policy that fits a page. Cloudflare is allowed only when the page has the analytics script. */
+export const policyFor = (html: string) => buildPolicy(inlineScriptHashes(html), loadsAnalytics(html));
+
+export function buildPolicy(scriptHashes: string[], analytics = false): string {
   return [
     "default-src 'none'",
-    ["script-src 'self'", ...scriptHashes].join(" "),
+    ["script-src 'self'", ...scriptHashes, ...(analytics ? [analyticsScript] : [])].join(" "),
     // Pre-rendered animation styles are style attributes, which hashes do not cover.
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
     "font-src 'self'",
-    "connect-src 'self'",
+    `connect-src 'self'${analytics ? ` ${analyticsEndpoint}` : ""}`,
+    // On every page, because links to the feedback page do not reload the document.
+    `frame-src ${formBase}`,
     "manifest-src 'self'",
     "base-uri 'none'",
     "form-action 'none'",
@@ -66,6 +74,6 @@ export function addPolicy(html: string): string {
   const head = all.find((el) => el.tagName === "head");
   const offset = head?.sourceCodeLocation?.startTag?.endOffset;
   if (offset === undefined) throw new Error("The page has no <head> tag.");
-  const meta = `<meta http-equiv="Content-Security-Policy" content="${buildPolicy(inlineScriptHashes(html))}"/>`;
+  const meta = `<meta http-equiv="Content-Security-Policy" content="${policyFor(html)}"/>`;
   return html.slice(0, offset) + meta + html.slice(offset);
 }

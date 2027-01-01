@@ -1,10 +1,23 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, test as base } from "@playwright/test";
 import { navigation } from "../../content/navigation.ts";
 import { site } from "../../content/site.ts";
-import type { Navigation } from "../../src/lib/content/schemas.ts";
+import { ui } from "../../content/ui.ts";
+import type { Navigation, Ui } from "../../src/lib/content/schemas.ts";
 import { type Locale, localePath, locales, resolve } from "../../src/lib/i18n.ts";
+import { analyticsScript, formBase } from "../../src/lib/third-party.ts";
 import { exportedPages } from "./pages.ts";
+
+// Tests never send data to Cloudflare or Tally.
+const test = base.extend({
+  context: async ({ context }, provide) => {
+    await context.route(`${analyticsScript}*`, (route) => route.fulfill({ contentType: "text/javascript", body: "window.analyticsLoaded = true;" }));
+    await context.route(`${formBase}**`, (route) =>
+      route.fulfill({ contentType: "text/html", body: '<!DOCTYPE html><html lang="en"><title>Form</title><h1>Form</h1></html>' }),
+    );
+    await provide(context);
+  },
+});
 
 const homeHeading = (locale: Locale) => exportedPages.find((page) => page.locale === locale)!.heading;
 
@@ -268,4 +281,44 @@ test.describe("motion", () => {
       await expect(page.getByRole("navigation", { name: "Footer" })).toBeVisible();
     });
   });
+});
+
+test.describe("feedback", () => {
+  for (const locale of locales) {
+    const form = resolve<string>(site.feedbackForm, locale);
+    const labels = resolve<Ui>(ui, locale).feedback;
+
+    test(`form loads on request and confirms the submission (${locale})`, async ({ page }) => {
+      test.skip(!form, "no form id yet");
+      const errors = collectErrors(page);
+      const requests: string[] = [];
+      page.on("request", (request) => requests.push(request.url()));
+      await page.goto(localePath(locale, "/"), { waitUntil: "networkidle" });
+      await page.getByRole("contentinfo").getByRole("link", { name: labels.link }).click();
+      await expect(page).toHaveURL(localePath(locale, "/feedback/"));
+      expect(requests.filter((url) => url.startsWith("https://tally.so"))).toEqual([]);
+
+      await page.getByRole("button", { name: labels.open }).click();
+      const frame = page.locator("iframe");
+      await expect(frame).toHaveAttribute("src", new RegExp(`^${formBase}${form}\\?`));
+      await expect(page.frameLocator("iframe").getByRole("heading", { name: "Form" })).toBeVisible();
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+      const message = JSON.stringify({ event: "Tally.FormSubmitted", payload: {} });
+      // Another sender cannot fake the confirmation.
+      await page.evaluate((data) => window.postMessage(data, "*"), message);
+      await expect(frame).toBeVisible();
+      await page.frames().at(-1)!.evaluate((data) => window.parent.postMessage(data, "*"), message);
+      await expect(page.getByRole("heading", { name: labels.sent })).toBeFocused();
+      await expect(frame).toHaveCount(0);
+      expect(errors).toEqual([]);
+    });
+  }
+});
+
+test("analytics script runs under the CSP when the build has a token", async ({ page }) => {
+  await page.goto("/fr/", { waitUntil: "networkidle" });
+  const scripts = await page.locator(`script[src="${analyticsScript}"]`).count();
+  expect(scripts).toBe(process.env.CLOUDFLARE_ANALYTICS_TOKEN ? 1 : 0);
+  expect(await page.evaluate(() => "analyticsLoaded" in window)).toBe(scripts === 1);
 });

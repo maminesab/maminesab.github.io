@@ -31,4 +31,4 @@ Before the first browser test: `npx playwright install --only-shell chromium`.
 | `src/app/globals.css` | Design tokens: colours, type sizes |
 | `src/lib/routes.ts`, `src/views/index.tsx` | List of pages; add a new page in both |
 | `scripts/` | CSP, export checks, preview server |
-| `docs/` | [Deployment](docs/DEPLOYMENT.md), [security](docs/SECURITY.md) and [writing](docs/WRITING.md) |
+| `docs/` | [Deployment](docs/DEPLOYMENT.md), [security](docs/SECURITY.md), [writing](docs/WRITING.md), [feedback and analytics](docs/FEEDBACK_AND_ANALYTICS.md) |

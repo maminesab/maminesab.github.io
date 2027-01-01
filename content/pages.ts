@@ -68,4 +68,15 @@ export const pages: Raw<PageTexts> = {
       fr: "Comment me joindre, et comment signaler une faille ou un bug dans l’un de mes projets.",
     },
   },
+  feedback: {
+    title: { en: "Feedback", fr: "Votre avis" },
+    introduction: {
+      en: "What works, what is missing, and what would you like to read more about? Your answers help me improve this portfolio.",
+      fr: "Qu’est-ce qui fonctionne, que manque-t-il, et que voudriez-vous approfondir ? Vos réponses m’aident à améliorer ce portfolio.",
+    },
+    description: {
+      en: "Give feedback on this portfolio, and read what the site does with visit statistics and answers.",
+      fr: "Donnez votre avis sur ce portfolio et découvrez ce que le site fait des statistiques de visite et des réponses.",
+    },
+  },
 };

@@ -3,6 +3,7 @@ import { experience } from "@content/experience";
 import { expertise, toolkit } from "@content/expertise";
 import { navigation } from "@content/navigation";
 import { pages } from "@content/pages";
+import { privacy } from "@content/privacy";
 import { profile } from "@content/profile";
 import { projects } from "@content/projects";
 import { site } from "@content/site";
@@ -12,7 +13,7 @@ import { type Content, validateContent } from "./validate";
 
 /** Both languages, as written in content/. */
 export const rawContent: Raw<Content> = {
-  site, profile, navigation, pages, experience, education, projects, expertise, toolkit, ui,
+  site, profile, navigation, pages, experience, education, projects, expertise, toolkit, privacy, ui,
 };
 
 const byLocale: Record<Locale, Content> = {

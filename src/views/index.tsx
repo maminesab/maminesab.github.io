@@ -12,6 +12,7 @@ import { CaseStudyView } from "./case-study";
 import { ContactView } from "./contact";
 import { ExperienceView } from "./experience";
 import { ExpertiseView } from "./expertise";
+import { FeedbackView } from "./feedback";
 import { HomeView } from "./home";
 import { ProjectsView } from "./projects";
 
@@ -26,6 +27,7 @@ const views = {
   blog: BlogView,
   about: AboutView,
   contact: ContactView,
+  feedback: FeedbackView,
 };
 
 /** The same pages for both languages, so neither can miss one. */

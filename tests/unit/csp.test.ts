@@ -82,3 +82,19 @@ it("finds the name of page data files", () => {
   expect(flatSegmentPath("about/__next.about.__PAGE__.txt")).toBe("about/__next.about.__PAGE__.txt");
   expect(flatSegmentPath("_next/static/a.js")).toBe("_next/static/a.js");
 });
+
+describe("third parties", () => {
+  const beacon = '<script defer src="https://static.cloudflareinsights.com/beacon.min.js"></script>';
+
+  it("allows Cloudflare only on pages with the analytics script", () => {
+    const html = addPolicy(page("", beacon));
+    expect(html).toContain("script-src 'self' https://static.cloudflareinsights.com/beacon.min.js;");
+    expect(html).toContain("connect-src 'self' https://cloudflareinsights.com/cdn-cgi/rum;");
+    expect(checkPage("index.html", html, files, url)).toEqual([]);
+    expect(addPolicy(page(""))).not.toContain("cloudflare");
+  });
+
+  it("allows frames of Tally only", () => {
+    expect(addPolicy(page(""))).toContain("frame-src https://tally.so/embed/;");
+  });
+});

@@ -1,0 +1,29 @@
+---
+title: Why this portfolio fails some of my own header checks
+description: What GitHub Pages does not allow, what a CSP in a meta tag can do, and what remains open.
+date: null
+draft: true
+tags: [CSP, GitHub Pages, Security headers]
+---
+
+**Outline. Not for publication.** The results have to be measured on the published site first.
+
+## The result of the scan
+
+- To measure: a scan of the published site with Security Headers Analyzer
+- To show: the real report, without changes
+
+## What GitHub Pages does not allow
+
+- Source: `docs/SECURITY.md` of this site
+- To explain: which headers are missing, and what each one would protect
+
+## A policy in a meta tag
+
+- To explain: hashing the inline scripts after the build
+- To state: `frame-ancestors`, `sandbox` and reporting do not work this way
+
+## Is that good enough?
+
+- To discuss: the risk for a static site without login or forms
+- To compare: what a different host would change

@@ -1,0 +1,33 @@
+---
+title: "PostgreSQL as a job queue: leases and crashed workers"
+description: How background scans survive a lost worker without a separate message broker.
+date: null
+draft: true
+tags: [PostgreSQL, Python, Architecture]
+---
+
+**Outline. Not for publication.** Statements about behavior under load need a measurement first.
+
+## When a table is enough
+
+- To explain: the requirements of scheduled scans
+- To compare: a dedicated message broker, with its benefits
+
+## Claiming a job
+
+- Source: `registry/store.py` in Security Headers Analyzer
+- To explain: `FOR UPDATE SKIP LOCKED`, with a reference to the PostgreSQL documentation
+
+## When a worker disappears
+
+- To explain: leases, renewal and recovery
+- To explain: why a late result of an earlier attempt must be dropped
+
+## Testing it
+
+- Source: the container tests of the project
+- To show: a worker stopped in the middle of a scan
+
+## Limits
+
+- To measure: throughput, if the article makes any statement about it

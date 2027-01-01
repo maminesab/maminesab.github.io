@@ -1,0 +1,19 @@
+import { defineConfig, globalIgnores } from "eslint/config";
+import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTypescript from "eslint-config-next/typescript";
+
+export default defineConfig([
+  ...nextVitals,
+  ...nextTypescript,
+  {
+    // Components receive content as props, so personal data stays in content/.
+    files: ["src/components/**"],
+    rules: {
+      "no-restricted-imports": ["error", {
+        paths: ["@/lib/content"],
+        patterns: ["@content/*"],
+      }],
+    },
+  },
+  globalIgnores([".next/", "out/", "next-env.d.ts", "coverage/", "playwright-report/", "test-results/"]),
+]);

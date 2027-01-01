@@ -1,0 +1,27 @@
+# Dependencies and generated files
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+coverage/
+playwright-report/
+test-results/
+
+# Secrets
+.env*
+!.env.example
+*.pem
+*.key
+
+# Private working documents. This repository will be public.
+/CONTENT_AUDIT.md
+/MISSING_INFORMATION.md
+/PROPOSED_SITE_STRUCTURE.md
+/KEY_REMEDIATION.md
+/source-material/
+/.private-terms
+
+# System
+.DS_Store
+Thumbs.db

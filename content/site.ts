@@ -8,5 +8,5 @@ export const site: SiteConfig = {
   professionalTitle: "Cybersecurity Engineer",
   professionalTitleConfirmed: true,
   description: "Cybersecurity portfolio: vulnerability management, detection and governance, and the tools I build.",
-  releaseApproved: false,
+  releaseApproved: true,
 };

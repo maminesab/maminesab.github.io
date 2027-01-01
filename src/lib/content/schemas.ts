@@ -22,6 +22,8 @@ export const siteSchema = z.strictObject({
   description: text.max(170),
   /** false keeps the site out of search engines and blocks the release check. */
   releaseApproved: z.boolean(),
+  /** Id at the end of the address of the Tally form. Empty: no form yet, and the release check fails. */
+  feedbackForm: z.string().regex(/^([A-Za-z0-9]{6,12})?$/, "use the id of the form, not the whole address"),
 });
 
 export const profileSchema = z.strictObject({
@@ -98,9 +100,11 @@ export const projectSchema = z.strictObject({
 
 /** Title and introduction of each page. */
 export const pagesSchema = z.record(
-  z.enum(["projects", "experience", "expertise", "blog", "about", "contact"]),
+  z.enum(["projects", "experience", "expertise", "blog", "about", "contact", "feedback"]),
   z.strictObject({ title: text, introduction: text, description: text.max(170) }),
 );
+
+export const privacySchema = z.array(titled).min(1);
 
 export const expertiseSchema = z.array(
   z.strictObject({
@@ -162,6 +166,7 @@ export const uiSchema = z.strictObject({
   languages: text,
   projectReports: text,
   privacy: text,
+  feedback: z.strictObject({ link: text, title: text, privacy: text, beforeOpening: text, open: text, sent: text, sentText: text }),
 });
 
 export type SiteConfig = z.infer<typeof siteSchema>;
@@ -177,4 +182,5 @@ export type Screenshot = NonNullable<Project["screenshot"]>;
 export type FlowDiagram = z.infer<typeof flowSchema>;
 export type Expertise = z.infer<typeof expertiseSchema>[number];
 export type ToolGroup = z.infer<typeof toolkitSchema>[number];
+export type Privacy = z.infer<typeof privacySchema>;
 export type Ui = z.infer<typeof uiSchema>;

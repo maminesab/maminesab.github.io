@@ -114,7 +114,7 @@ describe("layout", () => {
     expect(header).toContain('<nav aria-label="Main"');
     expect(header).toContain('aria-expanded="false"');
     expect(header).toContain('aria-current="true"');
-    const footer = render(<Footer name="Name" title="Title" navigation={navigation} links={links} ui={french.ui} />);
+    const footer = render(<Footer feedback="/feedback/" name="Name" title="Title" navigation={navigation} links={links} ui={french.ui} />);
     expect(footer).toContain('<nav aria-label="Pied de page"');
     expect(footer).toContain('href="/projects');
   });

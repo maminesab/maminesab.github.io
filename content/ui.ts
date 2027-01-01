@@ -58,5 +58,23 @@ export const ui: Raw<Ui> = {
   howIWork: { en: "How I work", fr: "Ma méthode" },
   languages: { en: "Languages", fr: "Langues" },
   projectReports: { en: "Project reports", fr: "Signalements" },
-  privacy: { en: "This site uses no cookies and no tracking.", fr: "Ce site n’utilise ni cookies ni traceurs." },
+  privacy: {
+    en: "This site counts visits without cookies or advertising trackers.",
+    fr: "Ce site compte les visites sans cookies ni traceurs publicitaires.",
+  },
+  feedback: {
+    link: { en: "Give feedback", fr: "Donner votre avis" },
+    title: { en: "Feedback form", fr: "Formulaire d’avis" },
+    privacy: { en: "Privacy", fr: "Confidentialité" },
+    beforeOpening: {
+      en: "Six short questions, about two minutes. Opening the form connects your browser to Tally, which hosts it, and to Google reCAPTCHA.",
+      fr: "Six questions courtes, environ deux minutes. L’ouverture du formulaire connecte votre navigateur à Tally, qui l’héberge, et à Google reCAPTCHA.",
+    },
+    open: { en: "Open the form", fr: "Ouvrir le formulaire" },
+    sent: { en: "Thank you for your feedback", fr: "Merci pour votre avis" },
+    sentText: {
+      en: "Your answers have been sent. If you left an email address and asked for a reply, I will write back to you.",
+      fr: "Vos réponses ont été envoyées. Si vous avez laissé une adresse e-mail et souhaitez une réponse, je vous écrirai.",
+    },
+  },
 };

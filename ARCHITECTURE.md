@@ -1,7 +1,8 @@
 # Architecture
 
-A static website in English and French, exported by Next.js and served by GitHub Pages. There is no server code, database, analytics
-or third-party script.
+A static website in English and French, exported by Next.js and served by GitHub Pages. There is no server code or
+database. Two outside services are used: Cloudflare for visit statistics and Tally for the feedback form. See
+[feedback and analytics](docs/FEEDBACK_AND_ANALYTICS.md).
 
 ## Structure
 

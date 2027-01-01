@@ -10,6 +10,7 @@ by hand.
 - [ ] The final pages are ready, and their content is approved in both languages
 - [ ] `git status` and `git ls-files` show only files meant for the public
 - [ ] `releaseApproved` is set to `true`. This also allows search engines to index the site
+- [ ] The analytics token and both form ids are set, see [FEEDBACK_AND_ANALYTICS.md](FEEDBACK_AND_ANALYTICS.md)
 - [ ] `npm run check:release` reports "Ready for release."
 
 ## One-time setup
@@ -35,6 +36,7 @@ same files that the browser tests used.
 
 - [ ] `/`, `/fr/` and an unknown address (404 page) work
 - [ ] The browser console shows no CSP errors
+- [ ] Statistics and feedback arrive, see [FEEDBACK_AND_ANALYTICS.md](FEEDBACK_AND_ANALYTICS.md)
 - [ ] `/sitemap.xml` and `/robots.txt` show the right address
 - [ ] **Settings → Pages** shows "Enforce HTTPS" as active
 

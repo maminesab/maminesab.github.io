@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Analytics } from "@/components/layout/analytics";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
 import { SkipLink } from "@/components/layout/skip-link";
@@ -22,7 +23,8 @@ export function RootDocument({ locale, children }: { locale: Locale; children: R
         <main id="main" tabIndex={-1} className="outline-none">
           {children}
         </main>
-        <Footer name={site.name} title={site.professionalTitle} navigation={links} links={profile.links} ui={ui} />
+        <Footer name={site.name} title={site.professionalTitle} navigation={links} links={profile.links} feedback={localePath(locale, "/feedback/")} ui={ui} />
+        <Analytics />
       </body>
     </html>
   );

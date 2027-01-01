@@ -12,4 +12,6 @@ export const site = {
   },
   // Approval of the redesign. false also keeps search engines out.
   releaseApproved: true as boolean,
+  // The part after https://tally.so/r/ in the link of each form.
+  feedbackForm: { en: "7XoO5L", fr: "M1LlyY" },
 } satisfies Raw<SiteConfig>;

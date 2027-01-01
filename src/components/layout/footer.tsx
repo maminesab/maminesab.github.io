@@ -7,10 +7,12 @@ interface FooterProps {
   title: string;
   navigation: Navigation;
   links: ProfileLink[];
+  /** Address of the feedback page */
+  feedback: string;
   ui: Ui;
 }
 
-export function Footer({ name, title, navigation, links, ui }: FooterProps) {
+export function Footer({ name, title, navigation, links, feedback, ui }: FooterProps) {
   const linkClass = "inline-block py-1.5 text-muted transition-colors hover:text-accent";
   return (
     <footer className="border-t border-line">
@@ -19,6 +21,14 @@ export function Footer({ name, title, navigation, links, ui }: FooterProps) {
           <p className="font-serif text-xl font-medium">{name}</p>
           <p className="mt-1 text-muted">{title}</p>
           <p className="mt-6 text-sm text-muted">{ui.privacy}</p>
+          <p className="mt-2 flex flex-wrap gap-x-6 text-sm">
+            <Link href={feedback} className={linkClass}>
+              {ui.feedback.link}
+            </Link>
+            <Link href={`${feedback}#privacy`} className={linkClass}>
+              {ui.feedback.privacy}
+            </Link>
+          </p>
         </div>
         <nav aria-label={ui.footerNavigation} className="lg:col-span-4">
           <ul className="sm:columns-2">

@@ -1,23 +1,28 @@
 import type { ReactNode } from "react";
+import { ArrowLink } from "./arrow-link";
 import { Container } from "./container";
 
 interface SectionProps {
   id: string;
   title: string;
+  /** Link to the page with more about it */
+  action?: { label: string; href: string };
+  /** Small heading above entries that have large titles of their own */
+  quiet?: boolean;
   children: ReactNode;
 }
 
-/** Ruled section: the heading stays in the left column, the content sits right of it. */
-export function Section({ id, title, children }: SectionProps) {
+export function Section({ id, title, action, quiet = false, children }: SectionProps) {
   return (
     <section id={id} aria-labelledby={`${id}-title`}>
-      <Container>
-        <div className="grid gap-y-8 border-t border-line py-14 md:py-20 lg:grid-cols-12 lg:gap-x-8">
-          <h2 id={`${id}-title`} className="text-xl font-medium lg:sticky lg:top-24 lg:col-span-3 lg:self-start">
+      <Container className="pb-20 md:pb-28">
+        <div className="mb-8 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1 md:mb-10">
+          <h2 id={`${id}-title`} className={quiet ? "text-lg text-muted" : "font-serif text-section"}>
             {title}
           </h2>
-          <div className="min-w-0 lg:col-span-9">{children}</div>
+          {action && <ArrowLink href={action.href}>{action.label}</ArrowLink>}
         </div>
+        {children}
       </Container>
     </section>
   );

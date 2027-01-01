@@ -1,10 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { navigation } from "../../content/navigation.ts";
-import { profile } from "../../content/profile.ts";
 import { site } from "../../content/site.ts";
-import { readPosts } from "../../src/lib/content/documents.ts";
+import type { Navigation } from "../../src/lib/content/schemas.ts";
+import { type Locale, localePath, locales, resolve } from "../../src/lib/i18n.ts";
 import { exportedPages } from "./pages.ts";
+
+const homeHeading = (locale: Locale) => exportedPages.find((page) => page.locale === locale)!.heading;
 
 /** Collects browser errors, including blocked resources. */
 function collectErrors(page: Page): string[] {
@@ -16,7 +18,7 @@ function collectErrors(page: Page): string[] {
   return errors;
 }
 
-for (const { path, heading } of exportedPages) {
+for (const { locale, path, heading } of exportedPages) {
   test(`${path} loads without errors under the CSP, within the JavaScript budget`, async ({ page }) => {
     const errors = collectErrors(page);
     const scripts: Promise<number>[] = [];
@@ -27,6 +29,8 @@ for (const { path, heading } of exportedPages) {
     expect(response?.status()).toBe(200);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
     await expect(page.locator("link[rel=canonical]")).toHaveAttribute("href", `${site.url}${path}`);
+    await expect(page.locator("html")).toHaveAttribute("lang", locale);
+    await expect(page.locator("link[rel=alternate][hreflang]")).toHaveCount(3);
     if (!site.releaseApproved) await expect(page.locator("meta[name=robots]")).toHaveAttribute("content", /noindex/);
     await expect(page.locator("body")).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     // React starts only if the CSP allows its inline scripts.
@@ -54,34 +58,35 @@ test("CSP blocks an injected inline script", async ({ page }) => {
   expect(result).toEqual({ directive: "script-src-elem", ran: false });
 });
 
-test("unknown address shows the 404 page with a working link home", async ({ page }) => {
-  const response = await page.goto("/does-not-exist/", { waitUntil: "networkidle" });
-  expect(response?.status()).toBe(404);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Page not found");
-
-  const errors = collectErrors(page);
-  await page.getByRole("link", { name: "Go to the home page" }).click();
-  await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(profile.headline);
-  expect(errors).toEqual([]);
+test("unknown address shows the 404 page in both languages, with links home", async ({ page }) => {
+  for (const [locale, title, link] of [["en", "Page not found", "Go to the home page"], ["fr", "Page introuvable", "Aller à la page d’accueil"]] as const) {
+    const response = await page.goto(localePath(locale, "/does-not-exist/"), { waitUntil: "networkidle" });
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole("heading", { name: title })).toBeVisible();
+    await page.getByRole("link", { name: link }).click();
+    await expect(page).toHaveURL(localePath(locale, "/"));
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(homeHeading(locale));
+  }
 });
 
 test("sitemap and robots are served", async ({ request }) => {
   const sitemap = await request.get("/sitemap.xml");
   expect(sitemap.status()).toBe(200);
   expect(await sitemap.text()).toContain(`<loc>${site.url}/</loc>`);
+  expect(await sitemap.text()).toContain(`<loc>${site.url}/fr/</loc>`);
   expect(await (await request.get("/robots.txt")).text()).toContain(`Sitemap: ${site.url}/sitemap.xml`);
 });
 
-test("drafts are not published", async ({ page, request }) => {
-  await page.goto("/blog/");
-  await expect(page.getByText("No articles have been published yet.")).toBeVisible();
-  for (const draft of readPosts().filter((post) => post.draft)) {
-    expect((await request.get(`/blog/${draft.slug}/`)).status()).toBe(404);
+test("each language has a feed with its articles", async ({ request }) => {
+  for (const locale of locales) {
+    const feed = await request.get(localePath(locale, "/feed.xml"));
+    expect(feed.status()).toBe(200);
+    expect(await feed.text()).toContain(`<link>${site.url}${localePath(locale, "/blog/")}`);
   }
-  const feed = await request.get("/feed.xml");
-  expect(feed.status()).toBe(200);
-  expect(await feed.text()).not.toContain("<item>");
+});
+
+test("former pages are gone, and article outlines are not served", async ({ request }) => {
+  for (const path of ["/skills/", "/certifications/", "/fr/certifications/", "/blog/url-scanner-ssrf/"]) expect((await request.get(path)).status()).toBe(404);
 });
 
 /** Scrolls through the page, so that every animated part has appeared. */
@@ -106,12 +111,15 @@ for (const [size, viewport] of Object.entries(sizes)) {
       });
     }
 
-    test("home page loads its images", async ({ page }) => {
+    test("home page loads the portrait at once, and the screenshot when reached", async ({ page }) => {
       const errors = collectErrors(page);
       await page.goto("/", { waitUntil: "networkidle" });
-      const image = page.locator("main img");
-      await image.scrollIntoViewIfNeeded();
-      await expect.poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+      const images = page.locator("main img");
+      await expect(images).toHaveCount(2);
+      for (const image of await images.all()) {
+        await image.scrollIntoViewIfNeeded();
+        await expect.poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+      }
       expect(errors).toEqual([]);
     });
   });
@@ -127,33 +135,57 @@ test.describe("navigation", () => {
     await expect(page.locator("main")).toBeFocused();
   });
 
-  test("main navigation opens each page and marks it", async ({ page }) => {
-    const errors = collectErrors(page);
+  for (const locale of locales) {
+    test(`main navigation opens each page and marks it (${locale})`, async ({ page }) => {
+      const errors = collectErrors(page);
+      await page.goto(localePath(locale, "/"), { waitUntil: "networkidle" });
+      const main = page.getByRole("navigation", { name: locale === "en" ? "Main" : "Principale" });
+      for (const item of resolve<Navigation>(navigation, locale)) {
+        const path = localePath(locale, item.href);
+        await main.getByRole("link", { name: item.label }).click();
+        await expect(page).toHaveURL(path);
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText(exportedPages.find((entry) => entry.path === path)!.heading);
+        await expect(main.locator("[aria-current=page]")).toHaveText(item.label);
+      }
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test("language link opens the same page in the other language, after navigation too", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
-    const main = page.getByRole("navigation", { name: "Main" });
-    for (const item of navigation.main.filter((entry) => !entry.needsPosts)) {
-      await main.getByRole("link", { name: item.label }).click();
-      await expect(page).toHaveURL(item.href);
-      await expect(page.getByRole("heading", { level: 1, name: item.label })).toBeVisible();
-      await expect(main.locator("[aria-current=page]")).toHaveText(item.label);
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Experience" }).click();
+    await expect(page).toHaveURL("/experience/");
+    await page.getByRole("link", { name: "Français" }).click();
+    await expect(page).toHaveURL("/fr/experience/");
+    await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+    await page.getByRole("link", { name: "English" }).click();
+    await expect(page).toHaveURL("/experience/");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  });
+
+  test("French pages link only to French pages", async ({ page }) => {
+    for (const { path } of exportedPages.filter(({ locale }) => locale === "fr")) {
+      await page.goto(path);
+      const links = await page.locator("a[href^='/']:not([hreflang])").evaluateAll((all) => all.map((link) => link.getAttribute("href")!));
+      expect(links.length).toBeGreaterThan(0);
+      expect(links.filter((href) => !href.startsWith("/fr/"))).toEqual([]);
     }
-    expect(errors).toEqual([]);
   });
 
   test("home page leads to the case study, and its contents list works", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/", { waitUntil: "networkidle" });
-    await page.getByRole("link", { name: "Read the case study" }).click();
+    await page.getByRole("link", { name: "Read the case study: Security Headers Analyzer" }).click();
     await expect(page).toHaveURL("/projects/security-headers-analyzer/");
     await expect(page.getByRole("navigation", { name: "Main" }).locator("[aria-current=true]")).toHaveText("Projects");
     await page.getByRole("navigation", { name: "On this page" }).getByRole("link", { name: "Limits" }).click();
     await expect(page.getByRole("heading", { level: 2, name: "Limits" })).toBeInViewport();
   });
 
-  test("a skill leads to the work behind it", async ({ page }) => {
+  test("an area of expertise leads to the work behind it", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/skills/", { waitUntil: "networkidle" });
-    await page.getByRole("link", { name: "Active Directory detection lab" }).first().click();
+    await page.goto("/expertise/", { waitUntil: "networkidle" });
+    await page.getByRole("main").getByRole("link", { name: "Active Directory detection lab" }).click();
     await expect(page).toHaveURL("/projects/#active-directory-detection-lab");
     await expect(page.getByRole("heading", { name: "Active Directory detection lab" })).toBeInViewport();
   });
@@ -181,6 +213,35 @@ test.describe("navigation", () => {
     await expect(menu).toBeHidden();
     await expect(page.getByRole("heading", { level: 1, name: "Contact" })).toBeVisible();
   });
+});
+
+test.describe("colour theme", () => {
+  const canvas = { dark: "rgb(16, 18, 22)", light: "rgb(248, 249, 251)" };
+
+  test("button switches to light mode, which stays on other pages and in the other language", async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto("/", { waitUntil: "networkidle" });
+    await expect(page.locator("body")).toHaveCSS("background-color", canvas.dark);
+    await page.getByRole("button", { name: "Switch between dark and light mode" }).click();
+    await expect(page.locator("body")).toHaveCSS("background-color", canvas.light);
+    await page.getByRole("link", { name: "Français" }).click();
+    await expect(page).toHaveURL("/fr/");
+    await expect(page.locator("body")).toHaveCSS("background-color", canvas.light);
+    await page.getByRole("button", { name: "Basculer entre mode sombre et mode clair" }).click();
+    await page.reload();
+    await expect(page.locator("body")).toHaveCSS("background-color", canvas.dark);
+    expect(errors).toEqual([]);
+  });
+
+  for (const path of [...exportedPages.map((item) => item.path), "/404.html"]) {
+    test(`${path} is accessible in light mode`, async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem("theme", "light"));
+      await page.goto(path);
+      await expect(page.locator("body")).toHaveCSS("background-color", canvas.light);
+      await revealAll(page);
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    });
+  }
 });
 
 test.describe("motion", () => {

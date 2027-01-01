@@ -1,0 +1,191 @@
+---
+title: "EASM : connaître sa surface d’attaque externe avant qu’une IA ne la cartographie"
+description: Comment fonctionne la gestion de la surface d’attaque externe, étape par étape, et pourquoi la reconnaissance assistée par IA en fait un exercice quotidien plutôt qu’annuel.
+date: 2027-01-01
+tags: [EASM, Gestion des vulnérabilités, IA]
+aiAssisted: true
+---
+
+Un attaquant ne part pas de votre inventaire. Il part de votre nom de domaine et élargit sa recherche, jusqu’à trouver
+le système que tout le monde a oublié : un serveur de test, une vieille passerelle VPN, un espace de stockage d’un projet
+terminé depuis deux ans.
+
+La gestion de la surface d’attaque externe (EASM, pour *external attack surface management*) consiste à mener cette
+recherche avant lui, en continu, et à agir sur le résultat. L’idée n’est pas nouvelle. Ce qui a changé, c’est la vitesse
+de l’autre camp.
+
+## Ce qu’est l’EASM, et ce qu’elle n’est pas
+
+Le National Cyber Security Centre britannique définit l’EASM comme le processus qui consiste à identifier, surveiller et
+réduire les vulnérabilités des actifs accessibles depuis internet [1]. Deux mots comptent. *Identifier* vient en premier,
+car le travail commence sans liste de cibles. *Réduire* vient en dernier, car une carte ne protège rien à elle seule.
+
+On la confond facilement avec deux activités voisines :
+
+| Activité | Point de départ | Question à laquelle elle répond |
+|---|---|---|
+| Scan de vulnérabilités | Une liste d’actifs connus | Lesquels de ces systèmes sont vulnérables ? |
+| Test d’intrusion | Un périmètre convenu, pour quelques jours ou semaines | Jusqu’où un attaquant peut-il aller ? |
+| EASM | Un nom d’entreprise et quelques domaines | Qu’exposons-nous, et qui en est responsable ? |
+
+Les trois se complètent. Un scanner ne signale jamais le serveur absent de sa liste, et c’est exactement l’angle mort que
+l’EASM élimine.
+
+## Comment procéder
+
+<Flow
+  label="Le cycle EASM"
+  steps={[
+    { title: "Découvrir", text: "Partir des domaines connus et s’étendre à tout ce qui y est relié." },
+    { title: "Attribuer", text: "Confirmer que l’actif est le vôtre et trouver son responsable." },
+    { title: "Évaluer", text: "Identifier services, versions et configurations faibles." },
+    { title: "Réduire", text: "Supprimer, restreindre ou corriger, puis revérifier de l’extérieur." },
+  ]}
+/>
+
+### Découvrir
+
+La découverte part de points connus : domaines enregistrés, plages d’adresses IP, noms de filiales et de marques. Chaque
+résultat mène à d’autres. La plupart des sources sont passives, c’est-à-dire qu’elles ne touchent pas du tout la cible :
+
+- **Les journaux Certificate Transparency.** Les certificats reconnus publiquement sont inscrits dans des journaux publics
+  en ajout seul [2]. Un certificat pour `vpn-test.example.com` révèle ce nom à tous, même si aucune page n’y renvoie.
+- **Le DNS.** Les enregistrements de messagerie, de serveurs de noms et d’alias montrent fournisseurs, environnements et
+  services oubliés.
+- **Les données d’enregistrement et de routage.** Elles relient domaines et plages d’adresses à une organisation.
+- **Les scans de tout internet.** Des moteurs de recherche d’équipements savent déjà quels ports ont répondu récemment.
+
+Un premier aperçu prend une minute et ne demande aucun produit :
+
+```bash
+# Noms trouvés dans les journaux Certificate Transparency
+curl -s "https://crt.sh/?q=example.com&output=json" \
+  | jq -r '.[].name_value' | sort -u > names.txt
+
+# Lesquels sont encore résolus ?
+while read -r name; do
+  dig +short "$name" | grep -q . && echo "$name"
+done < names.txt
+```
+
+Utilisez votre propre domaine. Les étapes actives qui suivent, comme le scan de ports, exigent l’autorisation du
+propriétaire du système, et souvent celle de l’hébergeur.
+
+### Attribuer
+
+C’est l’étape que les démonstrations passent sous silence et qui décide de la réussite du programme. Un hôte découvert peut
+vous appartenir, appartenir à un fournisseur, ou à une entreprise qui utilise désormais votre ancienne adresse cloud. Une
+mauvaise attribution envoie les équipes vers les systèmes d’autrui, et les scanner peut être illégal.
+
+Chaque actif confirmé a besoin d’un responsable : une équipe qui peut en répondre. Un constat sans responsable reste
+ouvert, quelle que soit sa gravité.
+
+### Évaluer
+
+La question est maintenant de savoir ce que l’actif expose. Les CVE connues n’en sont qu’une partie. Les constats à traiter
+en premier sont souvent simples :
+
+- Interfaces d’administration, bases de données et accès distants joignables de partout
+- Logiciels qui ne reçoivent plus de mises à jour
+- Enregistrements DNS qui pointent vers une ressource cloud supprimée, et dont un tiers peut donc reprendre le nom
+- Certificats expirés, en-têtes de sécurité absents et protection faible de la messagerie
+
+La priorité doit suivre l’exposition et l’exploitation réelle, pas le seul score CVSS. Une vulnérabilité moyenne sur une
+page de connexion publique peut être plus urgente qu’une critique derrière trois couches de contrôle d’accès.
+
+### Réduire
+
+Un constat appelle trois réponses, dans cet ordre : supprimer l’actif, en restreindre l’accès, ou le corriger. Les deux
+premières sont sous-estimées. Un service qui n’est plus joignable depuis internet ne participe pas à la prochaine urgence.
+
+Ensuite, revérifiez de l’extérieur. Un ticket fermé est une déclaration, un port fermé est une preuve.
+
+## Pourquoi l’IA change l’équation
+
+La reconnaissance avait un coût. Il fallait collecter des noms, lire des bannières, reconnaître des versions et décider de ce
+qui méritait un examen. Cet effort protégeait en partie les organisations plus petites et moins visibles. C’est le genre de
+travail que les agents d’IA font bien.
+
+**La cartographie peut se déléguer.** En novembre 2025, Anthropic a décrit une campagne d’espionnage dans laquelle un groupe
+soutenu par un État a utilisé son modèle d’IA contre une trentaine d’organisations. Selon le rapport, l’IA a réalisé 80 à 90 %
+du travail tactique. Elle a cartographié en parallèle la surface d’attaque de plusieurs cibles et recensé des centaines de
+services et de points d’accès, avec peu d’intervention humaine [3].
+
+**Le temps de réaction se réduit.** Microsoft indique que le délai médian entre la découverte d’une vulnérabilité dans la
+nature et son exploitation opérationnelle est tombé bien en dessous de 24 heures [4]. Mandiant estime le délai moyen
+d’exploitation à moins sept jours : en moyenne, l’exploitation commence une semaine avant l’existence du correctif [5]. Ces deux
+chiffres ne mesurent pas la même chose et ne se comparent pas directement, mais ils vont dans le même sens.
+
+**La défense ne suit pas.** Dans le rapport 2026 de Verizon, l’exploitation de vulnérabilités est la première porte d’entrée
+dans une organisation, avec 31 % des compromissions. Le délai médian de correction complète est passé de 32 à 43 jours [6].
+Seules 26 % des vulnérabilités connues pour être exploitées ont été entièrement corrigées [7].
+
+En résumé : si l’exploitation prend des heures et la correction des semaines, **ce qui est exposé compte plus que la vitesse à
+laquelle vous corrigez**.
+
+### Une nuance nécessaire
+
+Il serait facile d’en conclure que l’IA explique tout. Les faits sont plus mesurés. Les données du rapport de Verizon sont
+antérieures à la vague récente de recherche de vulnérabilités assistée par IA, et le problème qu’elles montrent est surtout
+celui de vulnérabilités connues et non corrigées [7]. Le rapport d’Anthropic indique lui-même que le modèle exagérait ses
+résultats et inventait parfois des identifiants, si bien que des humains devaient tout vérifier [3]. C’est aussi le récit d’un
+éditeur sur son propre produit.
+
+L’IA ne crée pas le serveur exposé. Elle réduit le coût pour le trouver.
+
+## Ce qu’il faut changer en pratique
+
+1. **Raccourcir le cycle.** Un inventaire annuel décrit une autre entreprise. À titre de repère, l’agence américaine CISA impose
+   aux agences fédérales une découverte automatisée des actifs tous les 7 jours et le lancement d’un recensement des
+   vulnérabilités tous les 14 jours [8].
+2. **Traiter le changement comme le signal.** Un nouveau sous-domaine, un port nouvellement ouvert ou un nouveau certificat est
+   plus utile qu’une énième liste de mille anciens constats.
+3. **Retirer d’internet les interfaces d’administration.** Elles offrent le plus d’accès pour le moins d’effort. Faites-le avant
+   la prochaine vulnérabilité urgente, pas à cause d’elle.
+4. **Inclure vos propres systèmes d’IA.** Interfaces de chat, points d’accès aux modèles et serveurs d’outils pour agents sont
+   souvent lancés vite, à titre d’essai. Ce sont des applications exposées, avec un accès à des données, et leur place est dans
+   le même inventaire.
+5. **Utiliser l’IA de votre côté, avec vérification.** Un modèle peut regrouper des constats, proposer un responsable ou résumer
+   un changement. Il ne devrait pas fermer un constat sans preuve.
+
+## Comment le mesurer
+
+Le nombre d’actifs découverts montre seulement que l’outil fonctionne. Ces indicateurs montrent si le risque diminue :
+
+| Indicateur | Ce qu’il révèle |
+|---|---|
+| Part des actifs externes ayant un responsable désigné | Si les constats peuvent mener à une action |
+| Délai entre la première exposition et la détection | Combien de temps vous êtes aveugle |
+| Délai entre la détection et la suppression ou restriction | Combien de temps a un attaquant |
+| Nombre d’interfaces d’administration sur internet | L’exposition qui devrait être proche de zéro |
+
+## Limites
+
+L’EASM voit ce qui est visible de l’extérieur. Elle ne voit ni l’usage d’identifiants volés, ni l’hameçonnage, ni les faiblesses
+derrière une connexion, ni un attaquant déjà présent. Elle produit aussi des faux positifs, surtout à cause d’une mauvaise
+attribution ou de numéros de version qui masquent un correctif rétroporté.
+
+Et ce n’est pas un produit que l’on active. L’outil trouve le serveur oublié. Quelqu’un doit encore décider qu’il peut être
+éteint.
+
+## Par où commencer cette semaine
+
+- Notez vos domaines, filiales et plages d’adresses.
+- Collectez les noms des journaux Certificate Transparency et vérifiez lesquels sont actifs.
+- Trouvez un responsable pour chacun, et marquez ceux que personne ne revendique.
+- Supprimez une chose qui ne devrait pas être là.
+
+Le dernier point compte le plus. C’est le seul qu’un attaquant remarquerait.
+
+## Sources
+
+1. NCSC, [External attack surface management (EASM) buyer’s guide](https://www.ncsc.gov.uk/guidance/external-attack-surface-management-buyers-guide)
+2. IETF, [RFC 9162 : Certificate Transparency Version 2.0](https://www.rfc-editor.org/rfc/rfc9162.html)
+3. Anthropic, [Disrupting the first reported AI-orchestrated cyber espionage campaign](https://assets.anthropic.com/m/ec212e6566a0d47/original/Disrupting-the-first-reported-AI-orchestrated-cyber-espionage-campaign.pdf), novembre 2025
+4. Help Net Security, [AI is giving attackers a head start, Microsoft warns](https://www.helpnetsecurity.com/2026/10/02/ai-cybersecurity-threats-microsoft-report/), à propos du Microsoft Digital Defense Report 2026
+5. Google Cloud, [M-Trends 2026](https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2026)
+6. Tenable, [Key findings from the Verizon DBIR 2026](https://www.tenable.com/blog/key-findings-from-the-verizon-dbir-2026)
+7. Help Net Security, [Verizon 2026 DBIR findings](https://www.helpnetsecurity.com/2026/05/20/verizon-2026-dbir-findings/)
+8. CISA, [Binding Operational Directive 23-01](https://www.cisa.gov/news-events/directives/bod-23-01-improving-asset-visibility-and-vulnerability-detection-federal-networks)
+
+Les sources sont en anglais.

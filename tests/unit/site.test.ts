@@ -1,48 +1,54 @@
 import { describe, expect, it } from "vitest";
-import { site } from "@content/site";
 import { releaseBlockers } from "../../scripts/lib/release.ts";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
+import { contentFor } from "@/lib/content";
+import { readPosts } from "@/lib/content/documents";
+import { localePath, locales } from "@/lib/i18n";
 import { buildPageMetadata, buildSiteMetadata, siteTitle } from "@/lib/metadata";
-import { projects } from "@content/projects";
-import { publicRoutes } from "@/lib/routes";
+import { publicPaths } from "@/lib/routes";
+import { personJsonLd } from "@/lib/structured-data";
+import { pageFor, staticPaths } from "@/views";
 
-const complete = { ...site, professionalTitle: "Example Title", professionalTitleConfirmed: true, releaseApproved: true };
+const { site, projects } = contentFor("en");
 
-describe("site configuration", () => {
-  it("uses an https origin without path", () => {
-    expect(new URL(site.url).protocol).toBe("https:");
-    expect(new URL(site.url).origin).toBe(site.url);
-  });
+it("uses an https origin without path", () => {
+  expect(new URL(site.url).protocol).toBe("https:");
+  expect(new URL(site.url).origin).toBe(site.url);
 });
 
 describe("metadata", () => {
-  it("leaves out a missing title and shows a given one", () => {
-    expect(siteTitle({ ...site, professionalTitle: null })).toBe(site.name);
-    expect(siteTitle(complete)).toBe(`${site.name} | Example Title`);
+  it("names the person and the title", () => {
+    expect(siteTitle(site)).toBe(`${site.name} | ${site.professionalTitle}`);
   });
 
   it("allows indexing only after the release approval", () => {
     expect(buildSiteMetadata({ ...site, releaseApproved: false }).robots).toEqual({ index: false, follow: false });
-    expect(buildSiteMetadata(complete).robots).toEqual({ index: true, follow: true });
+    expect(buildSiteMetadata({ ...site, releaseApproved: true }).robots).toEqual({ index: true, follow: true });
   });
 
-  it("can keep one page out of search engines, but never open one alone", () => {
-    expect(buildPageMetadata(complete, { path: "/a/", index: false }).robots).toEqual({ index: false, follow: true });
-    expect(buildPageMetadata(site, { path: "/a/", index: true })).not.toHaveProperty("robots");
+  it.each(locales)("links each page to its translation (%s)", (locale) => {
+    const metadata = buildPageMetadata(site, locale, { path: "/about/", title: "About" });
+    const url = `${site.url}${localePath(locale, "/about/")}`;
+    expect(metadata.alternates).toMatchObject({
+      canonical: url,
+      languages: { en: `${site.url}/about/`, fr: `${site.url}/fr/about/`, "x-default": `${site.url}/about/` },
+    });
+    expect(metadata.openGraph).toMatchObject({ url, title: "About", description: site.description });
   });
 
-  it("builds absolute canonical and Open Graph addresses", () => {
-    const metadata = buildPageMetadata(site, { path: "/about/", title: "About" });
-    expect(metadata.alternates?.canonical).toBe(`${site.url}/about/`);
-    expect(metadata.openGraph).toMatchObject({ url: `${site.url}/about/`, title: "About", description: site.description });
+  it("is different for every page and language", () => {
+    const all = locales.flatMap((locale) => staticPaths().map(({ path }) => pageFor(locale, path).metadata.description));
+    expect(new Set(all).size).toBe(all.length);
   });
 });
 
 describe("sitemap and robots", () => {
-  it("lists every route once, absolute and with trailing slash", () => {
+  it("lists every page in every language once", () => {
     const urls = sitemap().map((entry) => entry.url);
-    expect(urls).toEqual(publicRoutes(projects, []).map((route) => `${site.url}${route}`));
+    expect(urls.toSorted()).toEqual(
+      publicPaths(projects, readPosts("en")).flatMap((path) => locales.map((locale) => `${site.url}${localePath(locale, path)}`)).toSorted(),
+    );
     expect(new Set(urls).size).toBe(urls.length);
     expect(urls.every((url) => url.endsWith("/"))).toBe(true);
   });
@@ -52,11 +58,13 @@ describe("sitemap and robots", () => {
   });
 });
 
-describe("release check", () => {
-  it("blocks a missing or provisional title and a missing approval", () => {
-    expect(releaseBlockers({ ...complete, professionalTitle: null })).toHaveLength(1);
-    expect(releaseBlockers({ ...complete, professionalTitleConfirmed: false })).toHaveLength(1);
-    expect(releaseBlockers({ ...complete, releaseApproved: false })).toHaveLength(1);
-    expect(releaseBlockers(complete)).toEqual([]);
-  });
+it("escapes markup in structured data", () => {
+  const { profile } = contentFor("fr");
+  expect(personJsonLd({ ...site, name: "</script>" }, profile, "fr")).not.toContain("<");
+  expect(JSON.parse(personJsonLd(site, profile, "fr"))).toMatchObject({ url: `${site.url}/fr/` });
+});
+
+it("release check waits for the approval", () => {
+  expect(releaseBlockers({ releaseApproved: false })).toHaveLength(1);
+  expect(releaseBlockers({ releaseApproved: true })).toEqual([]);
 });

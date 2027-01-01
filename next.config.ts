@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   images: { unoptimized: true },
   poweredByHeader: false,
   reactStrictMode: true,
+  // Two root layouts, one for each language, so the 404 page needs its own document.
+  experimental: { globalNotFound: true },
   // Ignore lockfiles in parent folders.
   turbopack: { root: import.meta.dirname },
 };

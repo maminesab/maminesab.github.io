@@ -1,40 +1,71 @@
 import type { PageTexts } from "../src/lib/content/schemas.ts";
+import type { Raw } from "../src/lib/i18n.ts";
 
-export const pages: PageTexts = {
-  about: {
-    title: "About",
-    introduction: "A computer engineer who works in cybersecurity and builds software for it.",
-    description: "Background, education and languages, and how this site presents my work.",
+export const pages: Raw<PageTexts> = {
+  projects: {
+    title: { en: "Projects", fr: "Projets" },
+    introduction: {
+      en: "Internal security products designed for a bank, an open-source scanner, and lab work. Each entry states its maturity and what can be verified from outside.",
+      fr: "Des produits de sécurité internes conçus pour une banque, un scanner open source et des travaux de laboratoire. Chaque projet indique sa maturité et ce qui est vérifiable de l’extérieur.",
+    },
+    description: {
+      en: "Security automation for a bank, the open-source Security Headers Analyzer, and detection and infrastructure labs.",
+      fr: "Automatisation de la sécurité en banque, le scanner open source Security Headers Analyzer, et des labs de détection et d’infrastructure.",
+    },
   },
   experience: {
-    title: "Experience",
-    introduction: "Security work at a bank, with a background in software development.",
-    description: "Cybersecurity experience at a Moroccan bank, internships and education.",
+    title: { en: "Experience", fr: "Expérience" },
+    introduction: {
+      en: "Vulnerability management, security operations and the engineering of internal tools, in a regulated environment.",
+      fr: "Gestion des vulnérabilités, opérations de sécurité et conception d’outils internes, dans un environnement réglementé.",
+    },
+    description: {
+      en: "Cybersecurity engineer at a Moroccan bank since 2025, after a detection engineering internship and software development.",
+      fr: "Ingénieur cybersécurité dans une banque marocaine depuis 2025, après un stage en détection et du développement logiciel.",
+    },
   },
-  projects: {
-    title: "Projects",
-    introduction:
-      "Status shows how far a project got. Proof shows what you can check yourself. Work for my employer is confidential and not listed here.",
-    description: "Security Headers Analyzer and lab projects, each with its status and proof.",
-  },
-  skills: {
-    title: "Skills",
-    introduction: "Where possible, a skill links to the project, role or course behind it, so you can judge it by the work and not by a rating.",
-    description: "Skills in vulnerability management, detection, development and governance, with the work behind them.",
-  },
-  certifications: {
-    title: "Certifications",
-    introduction: "Certificates, learning paths and courses, listed as what they are.",
-    description: "Certificates, learning paths and courses in cybersecurity, networking and Linux.",
+  expertise: {
+    title: { en: "Expertise", fr: "Expertise" },
+    introduction: {
+      en: "Five areas of practice, each tied to the work where I applied it.",
+      fr: "Cinq domaines de pratique, chacun rattaché aux travaux où je l’ai appliqué.",
+    },
+    description: {
+      en: "Vulnerability management, security automation, application security, detection engineering and governance in practice.",
+      fr: "Gestion des vulnérabilités, automatisation, sécurité applicative, ingénierie de détection et gouvernance en pratique.",
+    },
   },
   blog: {
-    title: "Blog",
-    introduction: "Technical articles about security engineering.",
-    description: "Technical articles about security engineering.",
+    title: { en: "Blog", fr: "Blog" },
+    introduction: {
+      en: "Articles on security engineering, vulnerability management and the technology around them, with the sources behind each claim.",
+      fr: "Des articles sur l’ingénierie de sécurité, la gestion des vulnérabilités et les technologies associées, avec les sources de chaque affirmation.",
+    },
+    description: {
+      en: "Articles on security engineering, vulnerability management, automation and the effect of AI on attack and defence.",
+      fr: "Articles sur l’ingénierie de sécurité, la gestion des vulnérabilités, l’automatisation et l’effet de l’IA sur l’attaque et la défense.",
+    },
+  },
+  about: {
+    title: { en: "About", fr: "À propos" },
+    introduction: {
+      en: "A computer engineer who works in security and builds the software it needs.",
+      fr: "Un ingénieur en informatique qui travaille en sécurité et conçoit les logiciels dont elle a besoin.",
+    },
+    description: {
+      en: "Background, working principles and languages of a cybersecurity analyst with a software development foundation.",
+      fr: "Parcours, méthode de travail et langues d’un analyste cybersécurité issu du développement logiciel.",
+    },
   },
   contact: {
-    title: "Contact",
-    introduction: "LinkedIn is the best place for questions about my work.",
-    description: "How to reach me, and how to report a problem in one of my projects.",
+    title: { en: "Contact", fr: "Contact" },
+    introduction: {
+      en: "For a role, a project or a technical question, write to me by email or on LinkedIn.",
+      fr: "Pour un poste, un projet ou une question technique, écrivez-moi par e-mail ou sur LinkedIn.",
+    },
+    description: {
+      en: "How to reach me, and how to report a security problem or a bug in one of my projects.",
+      fr: "Comment me joindre, et comment signaler une faille ou un bug dans l’un de mes projets.",
+    },
   },
 };

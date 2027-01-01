@@ -1,12 +1,19 @@
 import type { MetadataRoute } from "next";
-import { content } from "@/lib/content";
+import { contentFor } from "@/lib/content";
 import { readPosts } from "@/lib/content/documents";
-import { absoluteUrl } from "@/lib/metadata";
-import { publicRoutes } from "@/lib/routes";
+import { localePath, locales } from "@/lib/i18n";
+import { absoluteUrl, languageAlternates } from "@/lib/metadata";
+import { publicPaths } from "@/lib/routes";
 
 export const dynamic = "force-static";
 
+/** Every page in every language, each with the addresses of its translations. */
 export default function sitemap(): MetadataRoute.Sitemap {
-  const published = readPosts().filter((post) => !post.draft);
-  return publicRoutes(content.projects, published).map((route) => ({ url: absoluteUrl(content.site, route) }));
+  const { site, projects } = contentFor("en");
+  return publicPaths(projects, readPosts("en")).flatMap((path) =>
+    locales.map((locale) => ({
+      url: absoluteUrl(site, localePath(locale, path)),
+      alternates: { languages: languageAlternates(site, path) },
+    })),
+  );
 }

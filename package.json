@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@fontsource-variable/archivo": "6.0.2",
+    "@fontsource-variable/source-serif-4": "6.0.3",
     "@fontsource-variable/spline-sans-mono": "6.0.2",
     "@mdx-js/loader": "3.2.0",
     "@mdx-js/react": "3.2.0",

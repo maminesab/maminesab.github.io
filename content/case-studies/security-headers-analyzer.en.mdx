@@ -1,0 +1,183 @@
+---
+description: The design of a scanner that judges HTTP security configuration in context, and that cannot easily be turned against internal networks.
+---
+
+## Context
+
+Listing missing security headers is a solved problem. Deciding whether a configuration is weak is not. A JSON API
+does not need the headers of an HTML page, a preference cookie is not a session cookie, and a Content Security
+Policy can be present and still allow every script. Tools that ignore this context produce reports that teams learn
+to ignore.
+
+The second problem is the scanner itself. Software that fetches any address it is given is a server-side request
+forgery waiting for a user. The project therefore set three requirements:
+
+- **Every finding must be checkable.** It carries the evidence, the reason, the impact and a suggested fix.
+- **The tool must say when it cannot judge.** An unclear case is not a failure.
+- **The scanner must be safe to run.** Nobody should be able to use it to reach an internal system.
+
+## My contribution
+
+I am the author of this project and developed it with AI coding tools.
+
+| Part | Contribution |
+|---|---|
+| Architecture and technical decisions | My responsibility |
+| Implementation | Developed with assistance from AI coding tools |
+| Code review and validation | My responsibility, supported by the automated checks described below |
+
+I do not claim to have written every line myself. The public history shows this too: every commit up to version
+0.3.0 names the AI tool as co-author.
+
+## Threat model
+
+The scanner reads from servers that it does not trust, and its web application accepts addresses from
+users. The design covers these attacks:
+
+| Attack | Protection |
+|---|---|
+| An address that points to an internal system | Only public addresses by default; cloud metadata services are always refused |
+| A name that resolves differently after the check (DNS rebinding) | The connection goes to the address that was checked |
+| A redirect to an internal system | Every redirect is checked again |
+| Hostile header values | Bounded parsing, escaped reports, protection against spreadsheet formulas |
+| A server that answers endlessly slowly | A time limit for the whole request |
+| Use against systems of other people | Explicit confirmation or a scope file, a request limit and a pause between requests |
+
+## Architecture
+
+<Flow
+  label="Path of a scan"
+  steps={[
+    { title: "Collector", text: "Validates, connects, reads headers. The only part with network access." },
+    { title: "Analyzers", text: "Pure functions for headers, CSP, cookies and redirects." },
+    { title: "Engine", text: "Adds severity, confidence and explanation from rule files." },
+    { title: "Reporters", text: "Text, JSON, SARIF, CSV, HTML and Markdown." },
+  ]}
+/>
+
+The command line and the web application run the same scanner. The web application adds targets, schedules,
+history, roles and an audit log. It uses PostgreSQL and separate worker processes.
+
+The separation is enforced by a test. It reads the imports of every analyzer, engine and reporter module, and
+fails when one of them uses a network library. As a result, all analysis can be tested with saved headers,
+and the `analyze` command works without any network access.
+
+## Decision 1: connect to the address that was checked
+
+Validating a host name and then letting the HTTP library resolve it again leaves a gap between check and use. An
+attacker who controls the DNS answer returns a public address first and an internal one second.
+
+The collector resolves the name once, and every returned address must be acceptable. It then connects to one
+of those addresses directly. The real name travels in the `Host` header and in the TLS handshake, so the
+certificate is still checked against the name.
+
+```python
+@property
+def host_header(self) -> str:
+    host = f"[{self.host}]" if ":" in self.host else self.host
+    return host if self.port == DEFAULT_PORTS[self.scheme] else f"{host}:{self.port}"
+
+def pinned_url(self, ip: str) -> str:
+    """URL that connects to a validated IP; the real name travels in Host and SNI."""
+    literal = f"[{ip}]" if ":" in ip else ip
+    return f"{self.scheme}://{literal}:{self.port}{self.path}"
+```
+
+*From [url_validator.py](https://github.com/maminesab/security-headers-analyzer/blob/v0.3.0/src/security_headers_analyzer/collector/url_validator.py), version 0.3.0.*
+
+IPv6 needs extra care, because some formats carry an IPv4 address inside. IPv4-mapped and NAT64 addresses are
+judged by the address they carry. 6to4 tunnel addresses are refused by default.
+
+**Trade-off:** the collector tries up to three addresses one after another, not in parallel as browsers do. It
+also ignores proxy settings, because a proxy would bypass the check.
+
+## Decision 2: four results instead of two
+
+| Result | Meaning |
+|---|---|
+| `pass` | The control is in place |
+| `fail` | The control is missing or weak, with evidence |
+| `not_applicable` | The control makes no sense here, such as a CSP for a JSON API |
+| `not_assessed` | The tool could not or should not judge |
+
+Severity and confidence are separate values, and the priority follows from both. There is no overall score
+that hides the reasons.
+
+**Trade-off:** reports are longer, and readers have to learn two more states.
+
+## Decision 3: read a CSP the way a browser does
+
+The CSP analysis follows the rules that decide what really runs:
+
+- `script-src` falls back to `default-src`.
+- With several policies, a weakness counts only when every enforced policy allows it.
+- A nonce, a hash or `strict-dynamic` makes `unsafe-inline` ineffective in the browser, so it is not reported.
+- A policy in report-only mode does not count as protection.
+- Two independent requests show whether a nonce is used twice.
+
+**Trade-off:** the logic is more complex than a text search, so it needs many more test cases.
+
+## Decision 4: PostgreSQL as the job queue
+
+Scheduled scans need a queue. The database was already there, so the report table is the queue, and no
+extra service has to be operated.
+
+A worker claims the oldest report with `FOR UPDATE SKIP LOCKED`, which lets workers pick different jobs
+without waiting for each other. It holds the job with a lease that it renews. When a worker disappears, the
+lease runs out and the scan goes back into the queue. Each claim raises an attempt number, and a late result
+from an earlier attempt is dropped.
+
+**Trade-off:** a dedicated message broker would offer more features, but also one more system to secure and
+update.
+
+## Securing the web application
+
+The web application adds accounts, stored results and scheduled scans, so it has its own controls:
+
+- Every route names the role it needs, and a test requests every page with every role.
+- Forms carry a token bound to the session, and the origin of each request is checked.
+- A change and its audit entry are written in one transaction. The database role of the application can add to the
+  audit log, but not edit or delete entries.
+- A scheduled scan may contact only the hosts registered for its target.
+- Containers run without root rights, with a read-only file system and without Linux capabilities.
+
+**Trade-off:** the stricter defaults need more setup. Access from another machine requires HTTPS or an explicit
+override.
+
+## What testing and review found
+
+Property-based tests generate hostile input automatically. They found two kinds of problems before the
+release:
+
+- An HSTS `max-age` with thousands of digits could crash the scanner.
+- Two regular expressions became extremely slow on hostile values: 35 seconds for a header of 64 KB. They are
+  now bounded.
+
+An internal security review of version 0.3.0, with automated tools and manual reading, found two high-severity weaknesses, both fixed and now covered by tests:
+
+- A site that sent one byte now and then could hold a worker forever. A whole request now has a time limit.
+- The backup check read only the table of contents, so a damaged backup could pass. It now reads the complete
+  file.
+
+The [review](https://github.com/maminesab/security-headers-analyzer/blob/v0.3.0/docs/SECURITY_AUDIT.md) is public,
+including the lower-severity findings and the remaining risks.
+
+## Quality checks
+
+Version 0.3.0 has 41 documented rules and 398 test functions. Every change runs through automated linting, type checks, and tests on
+two Python versions and against the real container setup. Further jobs scan the dependencies, the container
+image, the code and the git history for known weaknesses and secrets.
+
+## Results
+
+Version 0.3.0 is released as open source. The same rules run on the command line, in a CI pipeline, where a severity
+threshold decides the exit code, and in the web application, where two reports can be compared to show what is new,
+resolved or still open. SARIF output lets code scanning tools read the findings.
+
+## Limits
+
+- Pages behind a login are not seen, and CORS is not checked yet.
+- Findings describe weak configuration, not proven attacks. A pass does not mean that a site is secure.
+- The web application has no single sign-on and no second factor.
+- No independent audit has been made.
+- The accuracy has not been compared with other tools in a published benchmark. That is planned.

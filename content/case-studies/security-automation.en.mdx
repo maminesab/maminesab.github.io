@@ -1,0 +1,129 @@
+---
+description: Three internal products, now in pilot, that turn scattered security data into current figures, assigned vulnerabilities and enforced policies.
+---
+
+## Context
+
+In a bank, security teams run many specialised tools, and several audiences need answers from them: security
+leadership, operations, IT risk, audit, business continuity and IT management. Each tool has its own console and
+its own exports. Bringing them together was manual work in spreadsheets, and one reporting cycle took at least a
+week. By the time a figure was ready, it described the past.
+
+Two related problems had the same root. New vulnerabilities are published every day, but a CVE means little until
+someone knows whether the product is in use and who is responsible for it. And generative AI
+opened a new channel through which sensitive data can leave with a single paste.
+
+This page describes the work in general terms. The products and the infrastructure are confidential, so names,
+technologies, configurations and screenshots are left out.
+
+## My contribution
+
+| Phase | What I did |
+|---|---|
+| Design | Defined the three products, from the problem to the flow of data |
+| Proof of concept | Took each one to a proof of concept |
+| Industrialisation | Give technical direction to the development team that turns the prototypes into maintained products |
+
+The development team writes the industrialised version. I do not present its code as mine.
+
+## Product 1: evidence and KPIs
+
+<Flow
+  label="Path of a control indicator"
+  steps={[
+    { title: "Tools", text: "Eight security tools provide evidence through their APIs." },
+    { title: "Evidence", text: "Stored in one place, ready for audit." },
+    { title: "KPIs", text: "Around 30 indicators are calculated from it." },
+    { title: "Follow-up", text: "Gaps are sent by email, results appear in dashboards." },
+  ]}
+/>
+
+**Decision: collect evidence, not only results.** An indicator without its source data leads to the next manual
+request as soon as an auditor asks where it comes from. The platform keeps the evidence and calculates the
+indicator from it.
+
+**Decision: make a gap trigger a message.** A dashboard depends on somebody opening it. Control gaps are
+therefore handled by email, with the people who can close them.
+
+**Trade-off:** every integration is a dependency. When a tool changes its API, the indicator behind it has to be
+maintained.
+
+## Product 2: vulnerability intelligence
+
+<Flow
+  label="Path of a new vulnerability"
+  steps={[
+    { title: "CVE", text: "Newly published vulnerabilities are ingested." },
+    { title: "Product", text: "Matched to the products on critical assets." },
+    { title: "Owner", text: "Resolved from the asset inventory." },
+    { title: "Remediation", text: "Alerted, tracked and measured with KPIs." },
+  ]}
+/>
+
+A vulnerability scan shows what was weak on the day of the scan. This product works from the other direction: it
+starts with the publication and asks which assets could be affected.
+
+**Decision: resolve the owner automatically.** A list of vulnerabilities without a responsible team creates
+discussion, not remediation. The asset inventory already holds this link, so the product uses it.
+
+**Decision: two speeds.** Critical CVEs trigger an immediate alert. A weekly digest gives the overview, so that
+alerts stay rare enough to be read.
+
+**Trade-off:** the result is only as good as the inventory. A missing or outdated entry means a missed match or the
+wrong recipient, which makes the quality of the inventory part of the security problem.
+
+## Product 3: data protection for generative AI
+
+<Flow
+  label="Path of a prompt"
+  steps={[
+    { title: "Browser", text: "An extension sees the content where it is entered." },
+    { title: "Detection", text: "Rules look for patterns of sensitive data." },
+    { title: "Risk score", text: "Matches are weighed, not only counted." },
+    { title: "Policy", text: "The backend decides which policy applies." },
+  ]}
+/>
+
+**Decision: work in the browser, decide centrally.** The browser is the point where the text is still readable
+and the user can still react. Rules and policies stay in the backend, so that a change does not depend on a new
+version of the extension.
+
+**Decision: score the risk.** A single pattern match is a weak signal. A score lets policies treat a
+possible match differently from a clear one.
+
+**Trade-off:** pattern rules are explainable and quick to adapt, but they do not understand meaning. Reworded
+sensitive content can pass, and harmless content can match.
+
+## Security considerations
+
+Products like these concentrate what an attacker would look for: access to security tools, lists of open
+vulnerabilities, and fragments of sensitive text. Three principles guide how I approach them:
+
+- **Access follows the corporate identity.** The AI protection product uses directory-based single sign-on, not
+  accounts of its own.
+- **A security tool belongs in its own threat model.** Its credentials and its findings need at least the
+  protection of the systems it observes.
+- **Prevention has to be proportionate.** A control that reads what people type needs a defined purpose and clear
+  policies, not only a technical implementation.
+
+The concrete controls are internal and not described here.
+
+## Validation
+
+Each product first had to prove its value as a proof of concept, and is now in pilot. The AI protection product
+runs with about 50 pilot users. This phase tests what a prototype cannot: false positives in daily use, the quality
+of source data and the effort of operation. Test results are internal.
+
+## Results
+
+- Reporting that took at least a week is available in near real time.
+- Six audiences, from security operations to audit, work from the same evidence.
+- New CVEs reach an identified owner, and their remediation is measured.
+
+## Limits
+
+- All three products are in pilot. They are not presented as finished or deployed across the organisation.
+- The reporting time is the only effect with a before and after value. I do not have a publishable figure for
+  remediation speed or prevented leaks.
+- Nothing on this page can be verified from outside. The public counterpart is the
+  [Security Headers Analyzer](/projects/security-headers-analyzer/), where code and decisions are open.

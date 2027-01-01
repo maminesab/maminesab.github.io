@@ -1,24 +1,26 @@
-import { credentials } from "@content/credentials";
-import { experience, education } from "@content/experience";
+import { education } from "@content/education";
+import { experience } from "@content/experience";
+import { expertise, toolkit } from "@content/expertise";
 import { navigation } from "@content/navigation";
-import { focusAreas, profile } from "@content/profile";
 import { pages } from "@content/pages";
+import { profile } from "@content/profile";
 import { projects } from "@content/projects";
 import { site } from "@content/site";
-import { familiarWith, skillGroups } from "@content/skills";
-import { validateContent } from "./validate";
+import { ui } from "@content/ui";
+import { type Locale, type Raw, resolve } from "@/lib/i18n";
+import { type Content, validateContent } from "./validate";
 
-/** All content of the site, checked at build time. Only routes import it; components receive props. */
-export const content = validateContent({
-  site,
-  profile,
-  navigation,
-  pages,
-  experience,
-  education,
-  projects,
-  focusAreas,
-  credentials,
-  skillGroups,
-  familiarWith,
-});
+/** Both languages, as written in content/. */
+export const rawContent: Raw<Content> = {
+  site, profile, navigation, pages, experience, education, projects, expertise, toolkit, ui,
+};
+
+const byLocale: Record<Locale, Content> = {
+  en: validateContent(resolve<Content>(rawContent, "en")),
+  fr: validateContent(resolve<Content>(rawContent, "fr")),
+};
+
+/** All content of one language, checked at build time. Only routes and views import it; components receive props. */
+export function contentFor(locale: Locale): Content {
+  return byLocale[locale];
+}

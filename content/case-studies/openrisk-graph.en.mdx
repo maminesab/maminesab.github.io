@@ -1,0 +1,133 @@
+---
+description: An open-source, self-hosted web application that guides a team through a cyber risk analysis with the EBIOS Risk Manager method.
+---
+
+## The product
+
+OpenRisk Graph is a web application for cyber risk analysis with EBIOS Risk Manager, the method published by ANSSI,
+the French cybersecurity agency. It is for security teams, consultants and students who want to follow the
+method without juggling spreadsheets.
+
+An organisation installs it on its own computer or server, so its studies stay there. The interface, the
+documents and the documentation exist in English and French.
+
+## My contribution
+
+I am the author and the maintainer of this project.
+
+## How it works
+
+<Flow
+  label="The five workshops of the method"
+  steps={[
+    { title: "1. Scope", text: "What to protect, and what to fear." },
+    { title: "2. Sources", text: "Who could attack, and why." },
+    { title: "3. Strategic", text: "Which way they would come in." },
+    { title: "4. Operational", text: "How they would do it, and how likely it is." },
+    { title: "5. Treatment", text: "What to decide, and what remains." },
+  ]}
+/>
+
+Each workshop builds on the one before. The gravity of a scenario comes from the feared event, and its likelihood
+from the attack steps. The dashboard places the risks on a matrix, before and after treatment, and lists what is
+still missing.
+
+<Screenshot
+  alt="Risk matrix by gravity and likelihood. One scenario is critical, one is high and one is moderate."
+  caption="The risk matrix, with demo data"
+  wide={{ src: "/images/openrisk-graph/matrix.en.webp", width: 1400, height: 800 }}
+  narrow={{ src: "/images/openrisk-graph/matrix-small.en.webp", width: 730, height: 920 }}
+/>
+
+## Features
+
+| Area | What it offers |
+|---|---|
+| Method | Feared events, risk sources, a threat map of third parties, attack steps from MITRE ATT&CK, a treatment plan and residual risk |
+| Team work | Owner, editor and reader roles, comments and approval of each workshop |
+| Traceability | A history of every change, and frozen versions that can be compared |
+| Follow-up | Weekly email reminders for late measures and risks to review |
+| Documents | A Word report and an Excel workbook |
+| AI suggestions | Optional proposals for security measures |
+
+<Screenshot
+  alt="Circular threat map with four third parties. Provider A is in the danger zone, provider B in the control zone, a customer and a partner in the watch zone."
+  caption="The threat map of third parties, with demo data"
+  wide={{ src: "/images/openrisk-graph/threat-map.en.webp", width: 1400, height: 779 }}
+  narrow={{ src: "/images/openrisk-graph/threat-map-small.en.webp", width: 730, height: 1202 }}
+/>
+
+<Screenshot
+  alt="Attack scenario with three MITRE ATT&CK techniques in order, T1199, T1021 and T1486, and a likelihood set to very likely."
+  caption="The steps of an attack, with demo data"
+  wide={{ src: "/images/openrisk-graph/attack-steps.en.webp", width: 1400, height: 519 }}
+  narrow={{ src: "/images/openrisk-graph/attack-steps-small.en.webp", width: 730, height: 948 }}
+/>
+
+## Architecture
+
+<Architecture
+  label="Production setup of the application"
+  client={{ title: "Browser", with: "React, TypeScript", text: "The interface, in English and French." }}
+  protocol="HTTPS"
+  server={{
+    title: "The organisation’s server",
+    text: "Every part is a separate Docker container.",
+    entry: { title: "Web server", with: "Caddy", text: "Handles certificates and delivers the interface. The only part reachable from outside." },
+    services: [
+      { title: "API", with: "Django", text: "Applies the method, the access rights and the history." },
+      { title: "Reminders", with: "Django", text: "Looks for late measures and risks to review." },
+    ],
+    data: {
+      title: "Private network",
+      text: "No route to or from the outside.",
+      parts: [
+        { title: "Studies", with: "PostgreSQL", text: "Accounts, studies and their history." },
+        { title: "Counters", with: "Redis", text: "Limits on sign-in attempts." },
+      ],
+    },
+  }}
+  external={{
+    title: "Optional",
+    text: "Used only when an administrator connects them.",
+    parts: [
+      { title: "AI model", text: "An online service, or a server of the organisation." },
+      { title: "Mail server", text: "For the weekly reminders." },
+    ],
+  }}
+/>
+
+Ready-made images are published with each release, for Intel, AMD and ARM processors.
+
+## Design decisions
+
+**Access is decided per study.** People see only the studies they belong to, and their role decides what they can
+change. Superusers see every study, by design.
+
+**AI is optional.** The application works fully without it. An administrator can connect an online
+service or a server of the organisation, which keeps the data inside. The screen names the service before each
+request, and no suggestion is added without a person.
+
+**Secrets are protected.** API keys for AI services are encrypted in the database and never shown again. The
+application refuses to start with the example secret key.
+
+**Sign-in attempts are limited.** Five wrong passwords block an account for 15 minutes. An unknown username
+gets the same answer, so the response does not reveal which accounts exist.
+
+**Trade-off:** hosting it yourself keeps control of the data, but leaves updates and backups to the organisation.
+
+## Quality checks
+
+Every change runs the backend tests on PostgreSQL, the interface tests and the type checks. The checks also start
+the real production setup and request it over HTTPS. The same tests run before a release.
+
+## Limits
+
+Version 1.0.0 is released under the Apache 2.0 license.
+
+- Backups are not automatic. The documentation explains how to set them up.
+- There is no single sign-on and no second factor.
+- No independent security audit has been published.
+- The project is independent: it is not certified or endorsed by ANSSI. EBIOS is a registered trademark of the SGDSN.
+
+The [documentation](https://maminesab.github.io/openrisk-graph/) explains the installation and each workshop.

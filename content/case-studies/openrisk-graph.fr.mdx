@@ -1,0 +1,135 @@
+---
+description: Une application web open source et auto-hébergée qui guide une équipe dans une analyse de risques cyber avec la méthode EBIOS Risk Manager.
+---
+
+## Le produit
+
+OpenRisk Graph est une application web d’analyse de risques cyber avec EBIOS Risk Manager, la méthode publiée par
+l’ANSSI. Elle s’adresse aux équipes sécurité, aux consultants et aux étudiants qui veulent suivre la méthode sans
+jongler entre des tableurs.
+
+L’organisation l’installe sur son propre ordinateur ou serveur : ses études y restent. L’interface, les
+documents produits et la documentation existent en français et en anglais.
+
+## Ma contribution
+
+Je suis l’auteur et le mainteneur de ce projet.
+
+## Fonctionnement
+
+<Flow
+  label="Les cinq ateliers de la méthode"
+  steps={[
+    { title: "1. Cadrage", text: "Ce qu’il faut protéger et ce que l’on redoute." },
+    { title: "2. Sources", text: "Qui pourrait attaquer, et pourquoi." },
+    { title: "3. Stratégique", text: "Par où l’attaquant entrerait." },
+    { title: "4. Opérationnel", text: "Comment il procéderait, et avec quelle vraisemblance." },
+    { title: "5. Traitement", text: "Ce que l’on décide, et ce qui reste." },
+  ]}
+/>
+
+Chaque atelier s’appuie sur le précédent. La gravité d’un scénario vient de l’événement redouté, sa vraisemblance
+des étapes de l’attaque. Le tableau de bord place les risques sur une matrice, avant et après traitement, et liste
+ce qui manque encore.
+
+<Screenshot
+  alt="Matrice des risques selon la gravité et la vraisemblance. Un scénario est critique, un est élevé et un est modéré."
+  caption="La matrice des risques, avec des données de démonstration"
+  wide={{ src: "/images/openrisk-graph/matrix.fr.webp", width: 1400, height: 800 }}
+  narrow={{ src: "/images/openrisk-graph/matrix-small.fr.webp", width: 730, height: 920 }}
+/>
+
+## Fonctionnalités
+
+| Domaine | Ce que l’application propose |
+|---|---|
+| Méthode | Événements redoutés, sources de risque, cartographie de la menace des parties prenantes, étapes d’attaque issues de MITRE ATT&CK, plan de traitement et risque résiduel |
+| Travail en équipe | Rôles de propriétaire, d’éditeur et de lecteur, commentaires et validation de chaque atelier |
+| Traçabilité | Historique de chaque modification et versions figées que l’on peut comparer |
+| Suivi | Rappels hebdomadaires par e-mail pour les mesures en retard et les risques à revoir |
+| Documents | Un rapport Word et un classeur Excel |
+| Suggestions de l’IA | Propositions facultatives de mesures de sécurité |
+
+<Screenshot
+  alt="Cartographie circulaire de quatre parties prenantes. Le prestataire A est en zone de danger, le prestataire B en zone de contrôle, un client et un partenaire en zone de veille."
+  caption="La cartographie des parties prenantes, avec des données de démonstration"
+  wide={{ src: "/images/openrisk-graph/threat-map.fr.webp", width: 1400, height: 779 }}
+  narrow={{ src: "/images/openrisk-graph/threat-map-small.fr.webp", width: 730, height: 1202 }}
+/>
+
+<Screenshot
+  alt="Scénario d’attaque avec trois techniques MITRE ATT&CK dans l’ordre, T1199, T1021 et T1486, et une vraisemblance fixée à très vraisemblable."
+  caption="Les étapes d’une attaque, avec des données de démonstration"
+  wide={{ src: "/images/openrisk-graph/attack-steps.fr.webp", width: 1400, height: 519 }}
+  narrow={{ src: "/images/openrisk-graph/attack-steps-small.fr.webp", width: 730, height: 948 }}
+/>
+
+## Architecture
+
+<Architecture
+  label="Configuration de production de l’application"
+  client={{ title: "Navigateur", with: "React, TypeScript", text: "L’interface, en français et en anglais." }}
+  protocol="HTTPS"
+  server={{
+    title: "Le serveur de l’organisation",
+    text: "Chaque composant est un conteneur Docker distinct.",
+    entry: { title: "Serveur web", with: "Caddy", text: "Gère les certificats et fournit l’interface. Seul composant joignable de l’extérieur." },
+    services: [
+      { title: "API", with: "Django", text: "Applique la méthode, les droits d’accès et l’historique." },
+      { title: "Rappels", with: "Django", text: "Repère les mesures en retard et les risques à revoir." },
+    ],
+    data: {
+      title: "Réseau privé",
+      text: "Aucune route vers ou depuis l’extérieur.",
+      parts: [
+        { title: "Études", with: "PostgreSQL", text: "Comptes, études et historique." },
+        { title: "Compteurs", with: "Redis", text: "Limites des tentatives de connexion." },
+      ],
+    },
+  }}
+  external={{
+    title: "Facultatif",
+    text: "Utilisé seulement si un administrateur le connecte.",
+    parts: [
+      { title: "Modèle d’IA", text: "Un service en ligne ou un serveur de l’organisation." },
+      { title: "Serveur de messagerie", text: "Pour les rappels hebdomadaires." },
+    ],
+  }}
+/>
+
+Des images prêtes à l’emploi sont publiées avec chaque version, pour les processeurs Intel, AMD et ARM.
+
+## Choix de conception
+
+**L’accès se décide étude par étude.** Chacun ne voit que les études dont il est membre, et son rôle détermine ce
+qu’il peut modifier. Les superutilisateurs voient toutes les études, par conception.
+
+**L’IA est facultative.** L’application fonctionne entièrement sans elle. Un administrateur peut connecter un service
+en ligne ou un serveur de l’organisation, auquel cas les données restent en interne. L’écran nomme le service avant
+chaque demande, et aucune suggestion n’est ajoutée sans intervention humaine.
+
+**Les secrets sont protégés.** Les clés d’API des services d’IA sont chiffrées en base et ne sont plus jamais
+affichées. L’application refuse de démarrer avec la clé secrète donnée en exemple.
+
+**Les tentatives de connexion sont limitées.** Cinq mots de passe erronés bloquent un compte pendant 15 minutes. Un
+identifiant inconnu reçoit la même réponse, pour ne pas révéler quels comptes existent.
+
+**Compromis :** l’auto-hébergement garde la maîtrise des données, mais laisse les mises à jour et les sauvegardes à
+la charge de l’organisation.
+
+## Contrôles qualité
+
+Chaque modification déclenche les tests du backend sur PostgreSQL, ceux de l’interface et la vérification des types.
+Les contrôles démarrent aussi la véritable configuration de production et l’interrogent en HTTPS. Les mêmes tests
+précèdent chaque version.
+
+## Limites
+
+La version 1.0.0 est publiée sous licence Apache 2.0.
+
+- Les sauvegardes ne sont pas automatiques. La documentation explique comment les mettre en place.
+- Il n’y a ni authentification unique (SSO) ni second facteur.
+- Aucun audit de sécurité indépendant n’a été publié.
+- Le projet est indépendant : il n’est ni certifié ni approuvé par l’ANSSI. EBIOS est une marque déposée du SGDSN.
+
+La [documentation](https://maminesab.github.io/openrisk-graph/fr/) explique l’installation et chaque atelier.

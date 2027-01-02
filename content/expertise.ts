@@ -114,8 +114,12 @@ export const expertise: Raw<Expertise>[] = [
         en: "Supporting recovery tests of critical applications",
         fr: "Contribution aux tests de secours d’applications critiques",
       },
+      {
+        en: "Building an application that guides teams through the EBIOS Risk Manager method",
+        fr: "Réalisation d’une application qui guide les équipes dans la méthode EBIOS Risk Manager",
+      },
     ],
-    shownIn: ["bank", "security-automation"],
+    shownIn: ["bank", "security-automation", "openrisk-graph"],
   },
 ];
 

@@ -1,6 +1,9 @@
 import { analyticsScript } from "../../src/lib/third-party.ts";
 import { attribute, elements, policyElements, policyFor } from "./csp.ts";
 
+/** Other GitHub Pages sites on the same domain. Pages may link to them, but load nothing from them. */
+const neighbourSites = ["/openrisk-graph/"];
+
 type PageIds = ReadonlyMap<string, ReadonlySet<string | undefined>>;
 
 export const idsOf = (html: string) => new Set(elements(html).map((el) => attribute(el, "id")));
@@ -39,6 +42,7 @@ export function checkPage(page: string, html: string, files: ReadonlySet<string>
         if (isResource && !(el.tagName === "script" && value === analyticsScript)) problems.push(`loads a third-party resource: ${value}`);
         continue;
       }
+      if (!isResource && neighbourSites.some((path) => url.pathname.startsWith(path))) continue;
       const path = decodeURIComponent(url.pathname).slice(1);
       const target = path === "" || path.endsWith("/") ? `${path}index.html` : path;
       if (!files.has(target)) problems.push(`broken internal reference: ${value}`);

@@ -53,6 +53,11 @@ it("finds broken anchors on other pages", () => {
 describe("checkPage", () => {
   const check = (body: string) => checkPage("index.html", addPolicy(page("", body)), files, url);
 
+  it("allows links to the documentation of a project, but no files from it", () => {
+    expect(check(`<a href="${url}/openrisk-graph/fr/">x</a>`)).toEqual([]);
+    expect(check('<img src="/openrisk-graph/logo.png">')).toHaveLength(1);
+  });
+
   it("finds a script that changed after the policy was made", () => {
     const html = addPolicy(page("", "<script>a()</script>")).replace("a()", "b()");
     expect(checkPage("index.html", html, files, url)).toEqual(["CSP does not match the inline scripts"]);

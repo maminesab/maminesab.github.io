@@ -1,8 +1,10 @@
 import type { MDXComponents } from "mdx/types";
 import Link from "next/link";
 import { type ComponentProps, isValidElement, type ReactNode } from "react";
+import { Screenshot } from "@/components/features/screenshot";
+import { Architecture } from "@/components/mdx/architecture";
 import { Flow } from "@/components/mdx/flow";
-import type { Ui } from "@/lib/content/schemas";
+import type { Screenshot as ScreenshotData, Ui } from "@/lib/content/schemas";
 import { slugify } from "@/lib/format";
 
 function textOf(node: ReactNode): string {
@@ -57,6 +59,16 @@ export const mdxComponents = (ui: Pick<Ui, "codeExample" | "table">): MDXCompone
   Flow: (props: ComponentProps<typeof Flow>) => (
     <div className="my-10">
       <Flow {...props} />
+    </div>
+  ),
+  Architecture: (props: ComponentProps<typeof Architecture>) => (
+    <div className="my-10">
+      <Architecture {...props} />
+    </div>
+  ),
+  Screenshot: (props: ScreenshotData) => (
+    <div className="my-10">
+      <Screenshot screenshot={props} />
     </div>
   ),
 });

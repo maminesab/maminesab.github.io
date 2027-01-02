@@ -124,11 +124,11 @@ for (const [size, viewport] of Object.entries(sizes)) {
       });
     }
 
-    test("home page loads the portrait at once, and the screenshot when reached", async ({ page }) => {
+    test("home page loads the portrait at once, and the screenshots when reached", async ({ page }) => {
       const errors = collectErrors(page);
       await page.goto("/", { waitUntil: "networkidle" });
       const images = page.locator("main img");
-      await expect(images).toHaveCount(2);
+      await expect(images).toHaveCount(3);
       for (const image of await images.all()) {
         await image.scrollIntoViewIfNeeded();
         await expect.poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);

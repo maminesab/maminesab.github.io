@@ -67,6 +67,57 @@ export const projects: Raw<Project>[] = [
     },
   },
   {
+    slug: "openrisk-graph",
+    title: "OpenRisk Graph",
+    kind: "open-source",
+    summary: {
+      en: "A self-hosted web application for cyber risk analysis with the EBIOS Risk Manager method, from the scope of a study to the treatment plan and the report.",
+      fr: "Une application web auto-hébergée d’analyse de risques cyber avec la méthode EBIOS Risk Manager, du cadrage de l’étude au plan de traitement et au rapport.",
+    },
+    status: "released",
+    role: { en: "Author", fr: "Auteur" },
+    topics: ["EBIOS Risk Manager", "MITRE ATT&CK", "Django", "React", "PostgreSQL", "Docker"],
+    evidence: {
+      kind: "public",
+      label: { en: "Source code", fr: "Code source" },
+      url: "https://github.com/maminesab/openrisk-graph",
+    },
+    caseStudy: true,
+    featured: true,
+    points: [
+      {
+        title: { en: "The whole method", fr: "Toute la méthode" },
+        text: {
+          en: "Five guided workshops, a threat map of third parties and attack steps from MITRE ATT&CK.",
+          fr: "Cinq ateliers guidés, une cartographie des parties prenantes et des étapes d’attaque issues de MITRE ATT&CK.",
+        },
+      },
+      {
+        title: { en: "Made for teams", fr: "Pensé pour l’équipe" },
+        text: {
+          en: "Roles per study, workshop approval, a full history and frozen versions to compare.",
+          fr: "Des rôles par étude, la validation des ateliers, un historique complet et des versions figées à comparer.",
+        },
+      },
+      {
+        title: { en: "Data stays in house", fr: "Des données maîtrisées" },
+        text: {
+          en: "It runs on the organisation’s own server. AI suggestions are optional and can run there too.",
+          fr: "L’application tourne sur le serveur de l’organisation. Les suggestions de l’IA, facultatives, peuvent y rester aussi.",
+        },
+      },
+    ],
+    screenshot: {
+      alt: {
+        en: "Dashboard with three risks placed on a matrix by gravity and likelihood, what is left to do and the progress of the measures.",
+        fr: "Tableau de bord avec trois risques placés sur une matrice selon leur gravité et leur vraisemblance, ce qu’il reste à faire et l’avancement des mesures.",
+      },
+      caption: { en: "The dashboard, with demo data", fr: "Le tableau de bord, avec des données de démonstration" },
+      wide: { src: { en: "/images/openrisk-graph/dashboard.en.webp", fr: "/images/openrisk-graph/dashboard.fr.webp" }, width: 1920, height: 1302 },
+      narrow: { src: { en: "/images/openrisk-graph/matrix-small.en.webp", fr: "/images/openrisk-graph/matrix-small.fr.webp" }, width: 730, height: 920 },
+    },
+  },
+  {
     slug: "security-headers-analyzer",
     title: "Security Headers Analyzer",
     kind: "open-source",

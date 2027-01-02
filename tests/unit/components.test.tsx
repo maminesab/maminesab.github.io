@@ -12,6 +12,7 @@ import { RoleEntry } from "@/components/features/role-entry";
 import { TitledList } from "@/components/features/titled-list";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
+import { Architecture } from "@/components/mdx/architecture";
 import { Document } from "@/components/mdx/document";
 import { Flow } from "@/components/mdx/flow";
 import { Reveal } from "@/components/motion/reveal";
@@ -164,4 +165,20 @@ describe("long texts", () => {
 
 it("formats months independently of the time zone", () => {
   expect(formatMonth("2025-01", "en")).toBe("Jan 2025");
+});
+
+it("architecture diagram reads from the client to the data, with the outside systems last", () => {
+  const part = (title: string) => ({ title, text: "text" });
+  const html = render(
+    <Architecture
+      label="Setup"
+      client={part("Browser")}
+      protocol="HTTPS"
+      server={{ ...part("Server"), entry: part("Web"), services: [part("API")], data: { ...part("Private"), parts: [part("Database")] } }}
+      external={{ ...part("Optional"), parts: [part("Mail")] }}
+    />,
+  );
+  const order = ["Browser", "HTTPS", "Server", "Web", "API", "Private", "Database", "Optional", "Mail"].map((title) => html.indexOf(title));
+  expect(order).toEqual([...order].sort((a, b) => a - b));
+  expect(order).not.toContain(-1);
 });

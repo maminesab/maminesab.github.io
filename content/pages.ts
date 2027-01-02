@@ -5,12 +5,12 @@ export const pages: Raw<PageTexts> = {
   projects: {
     title: { en: "Projects", fr: "Projets" },
     introduction: {
-      en: "Internal security products designed for a bank, an open-source scanner, and lab work. Each entry states its maturity and what can be verified from outside.",
-      fr: "Des produits de sécurité internes conçus pour une banque, un scanner open source et des travaux de laboratoire. Chaque projet indique sa maturité et ce qui est vérifiable de l’extérieur.",
+      en: "Internal security products designed for a bank, open-source tools for risk analysis and web security, and lab work. Each entry states its maturity and what can be verified from outside.",
+      fr: "Des produits de sécurité internes conçus pour une banque, des outils open source d’analyse de risques et de sécurité web, et des travaux de laboratoire. Chaque projet indique sa maturité et ce qui est vérifiable de l’extérieur.",
     },
     description: {
-      en: "Security automation for a bank, the open-source Security Headers Analyzer, and detection and infrastructure labs.",
-      fr: "Automatisation de la sécurité en banque, le scanner open source Security Headers Analyzer, et des labs de détection et d’infrastructure.",
+      en: "Security automation for a bank, the open-source OpenRisk Graph and Security Headers Analyzer, and detection and infrastructure labs.",
+      fr: "Automatisation de la sécurité en banque, les outils open source OpenRisk Graph et Security Headers Analyzer, et des labs de détection et d’infrastructure.",
     },
   },
   experience: {
